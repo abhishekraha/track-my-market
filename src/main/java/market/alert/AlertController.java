@@ -145,6 +145,83 @@ public class AlertController {
     }
 
     /**
+     * Handles POST /api/alerts/update
+     *
+     * @param bodyJson JSON request payload
+     * @return JSON response containing updated rule
+     */
+    public String handleUpdateAlertJson(String bodyJson) {
+        if (bodyJson == null || bodyJson.isBlank()) {
+            throw new IllegalArgumentException("Request body must not be empty");
+        }
+
+        Map<String, Object> map = AlertJsonCodec.parseJsonObject(bodyJson);
+        if (map == null) {
+            throw new IllegalArgumentException("Invalid JSON payload");
+        }
+
+        String id = AlertJsonCodec.getString(map, "id", null);
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("Missing required parameter: id");
+        }
+
+        AlertRule existing = repository.getRule(id);
+        if (existing == null) {
+            throw new IllegalArgumentException("Alert rule not found: " + id);
+        }
+
+        String conditionStr = AlertJsonCodec.getString(map, "condition", existing.condition().name()).trim().toUpperCase(Locale.ROOT);
+        AlertCondition condition;
+        try {
+            condition = AlertCondition.valueOf(conditionStr);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid condition: " + conditionStr + ". Must be ABOVE or BELOW.");
+        }
+
+        double targetPrice = AlertJsonCodec.getDouble(map, "targetPrice", existing.targetPrice());
+        if (targetPrice <= 0.0 || Double.isNaN(targetPrice) || Double.isInfinite(targetPrice)) {
+            throw new IllegalArgumentException("Target price must be a positive number");
+        }
+
+        String triggerModeStr = AlertJsonCodec.getString(map, "triggerMode", existing.triggerMode().name()).trim().toUpperCase(Locale.ROOT);
+        TriggerMode triggerMode;
+        try {
+            triggerMode = TriggerMode.valueOf(triggerModeStr);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid triggerMode: " + triggerModeStr + ". Must be ONE_SHOT or RECURRING.");
+        }
+
+        int cooldownMinutes = AlertJsonCodec.getInt(map, "cooldownMinutes", existing.cooldownMinutes());
+        if (cooldownMinutes < 1) {
+            cooldownMinutes = 15;
+        }
+
+        boolean notifyTelegram = AlertJsonCodec.getBoolean(map, "notifyTelegram", existing.notifyTelegram());
+        boolean notifyUi = AlertJsonCodec.getBoolean(map, "notifyUi", existing.notifyUi());
+
+        Double currentPrice = alertEngine.getLastKnownPrice(existing.symbol());
+        double referencePrice = (currentPrice != null) ? currentPrice : existing.referencePrice();
+
+        AlertRule updated = new AlertRule(
+            existing.id(),
+            existing.symbol(),
+            condition,
+            targetPrice,
+            triggerMode,
+            cooldownMinutes,
+            notifyTelegram,
+            notifyUi,
+            AlertStatus.ACTIVE,
+            referencePrice,
+            0L,
+            existing.createdAtEpochMs()
+        );
+
+        repository.updateRule(updated);
+        return "{\"success\":true,\"rule\":" + AlertJsonCodec.serializeRule(updated) + "}";
+    }
+
+    /**
      * Handles POST /api/alerts/toggle
      *
      * @param bodyJson JSON request payload

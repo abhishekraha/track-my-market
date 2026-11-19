@@ -386,6 +386,16 @@ public class MarketHttpServer {
                     String json = alertController.handleCreateAlertJson(body);
                     sendJson(exchange, 200, json);
                 }
+                case "/update" -> {
+                    if (!"POST".equals(method)) {
+                        exchange.sendResponseHeaders(405, -1);
+                        exchange.close();
+                        return;
+                    }
+                    String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                    String json = alertController.handleUpdateAlertJson(body);
+                    sendJson(exchange, 200, json);
+                }
                 case "/toggle" -> {
                     if (!"POST".equals(method)) {
                         exchange.sendResponseHeaders(405, -1);

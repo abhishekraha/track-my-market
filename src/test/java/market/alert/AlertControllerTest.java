@@ -124,6 +124,46 @@ class AlertControllerTest {
     }
 
     @Test
+    @DisplayName("Should update existing alert rule")
+    void shouldUpdateExistingAlertRule() {
+        String createJson = """
+            {
+                "symbol": "TCS.NS",
+                "condition": "ABOVE",
+                "targetPrice": 4200.0,
+                "triggerMode": "ONE_SHOT"
+            }
+            """;
+        controller.handleCreateAlertJson(createJson);
+        AlertRule created = repository.getAllRules().get(0);
+
+        String updateJson = String.format("""
+            {
+                "id": "%s",
+                "condition": "BELOW",
+                "targetPrice": 3950.0,
+                "triggerMode": "RECURRING",
+                "cooldownMinutes": 30,
+                "notifyUi": true,
+                "notifyTelegram": false
+            }
+            """, created.id());
+
+        String updateResp = controller.handleUpdateAlertJson(updateJson);
+        assertThat(updateResp).contains("\"success\":true");
+        assertThat(updateResp).contains("\"targetPrice\":3950.0000");
+        assertThat(updateResp).contains("\"condition\":\"BELOW\"");
+        assertThat(updateResp).contains("\"triggerMode\":\"RECURRING\"");
+
+        AlertRule updated = repository.getRule(created.id());
+        assertThat(updated.condition()).isEqualTo(AlertCondition.BELOW);
+        assertThat(updated.targetPrice()).isEqualTo(3950.0);
+        assertThat(updated.triggerMode()).isEqualTo(TriggerMode.RECURRING);
+        assertThat(updated.cooldownMinutes()).isEqualTo(30);
+        assertThat(updated.notifyTelegram()).isFalse();
+    }
+
+    @Test
     @DisplayName("Should delete alert rule")
     void shouldDeleteAlertRule() {
         String createJson = """

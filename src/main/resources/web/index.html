@@ -654,6 +654,30 @@
       left: 14px;
     }
 
+
+    #tradingview-chart, #fallback-canvas {
+      cursor: crosshair;
+    }
+    .chart-container-box:hover .chart-click-hint {
+      opacity: 0.85;
+    }
+    .chart-click-hint {
+      position: absolute;
+      top: 10px;
+      right: 15px;
+      z-index: 6;
+      font-size: 0.68rem;
+      font-family: var(--font-mono);
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--accent-blue);
+      padding: 0.2rem 0.5rem;
+      border-radius: 0.25rem;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      opacity: 0.45;
+    }
+
     #tradingview-chart {
       width: 100%;
       height: 100%;
@@ -2945,6 +2969,9 @@
         </div>
         <div class="chart-axis-label y-axis-label" title="Y-Axis: Rupee Price (₹ / INR)">PRICE (₹)</div>
         <div class="chart-axis-label x-axis-label" title="X-Axis: Time (IST)">TIME (IST)</div>
+        <div class="chart-click-hint" title="Click anywhere on the chart to set a price alert">
+          <span>💡 Click chart to set alert</span>
+        </div>
         <div id="tradingview-chart"></div>
         <canvas id="fallback-canvas"></canvas>
       </div>
@@ -3306,8 +3333,15 @@
 
     <!-- Drawer Body Panes -->
     <div class="drawer-body-container">
-      <!-- Tab 1: Create Alert -->
+      <!-- Tab 1: Create / Edit Alert -->
       <div id="pane-alert-create" class="drawer-pane active">
+        <div id="alert-edit-banner" style="display: none; align-items: center; justify-content: space-between; padding: 0.5rem 0.75rem; margin-bottom: 0.85rem; border-radius: 0.375rem; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.45); font-size: 0.78rem;">
+          <div style="display: flex; align-items: center; gap: 0.4rem; color: #fbbf24; font-weight: 600;">
+            <span>✏️ Editing Rule:</span>
+            <code id="alert-editing-id-label" style="font-family: var(--font-mono); font-size: 0.74rem;">--</code>
+          </div>
+          <button type="button" class="btn-rule-btn" style="flex: 0 0 auto; padding: 0.2rem 0.55rem; font-size: 0.7rem; border-color: rgba(245, 158, 11, 0.5); color: #fbbf24;" onclick="cancelAlertEdit()">Cancel</button>
+        </div>
         <div class="cyber-form-group">
           <label class="cyber-label" for="alert-symbol-input">Stock Symbol</label>
           <div class="cyber-input-wrap">
@@ -3587,7 +3621,8 @@
       alertHistory: [],
       telegramConfig: { configured: false, enabled: false, chatId: '' },
       alertsDrawerOpen: false,
-      activeAlertTab: 'create'
+      activeAlertTab: 'create',
+      editingAlertId: null
     };
 
     // --- DOM Elements ---
@@ -3653,6 +3688,8 @@
       alertNotifyUi: document.getElementById('alert-notify-ui'),
       alertNotifyTelegram: document.getElementById('alert-notify-telegram'),
       btnCreateAlert: document.getElementById('btn-create-alert'),
+      alertEditBanner: document.getElementById('alert-edit-banner'),
+      alertEditingIdLabel: document.getElementById('alert-editing-id-label'),
       activeRulesList: document.getElementById('active-rules-list'),
       tabActiveCount: document.getElementById('tab-active-count'),
       btnRefreshAlerts: document.getElementById('btn-refresh-alerts'),
@@ -4040,6 +4077,26 @@
             }
           });
 
+          // Chart Click-to-Alert: Clicking anywhere on the chart opens alert drawer with target price pre-filled
+          tvChart.subscribeClick(param => {
+            if (!param || !param.point) return;
+            let clickedPrice = null;
+            if (param.seriesData && param.seriesData.get) {
+              const val = param.seriesData.get(tvAreaSeries);
+              if (val != null) {
+                clickedPrice = (typeof val === 'object' && val.value != null) ? val.value : val;
+              }
+            } else if (param.seriesPrices && param.seriesPrices.get) {
+              clickedPrice = param.seriesPrices.get(tvAreaSeries);
+            }
+            if (clickedPrice == null && tvAreaSeries && typeof tvAreaSeries.coordinateToPrice === 'function') {
+              clickedPrice = tvAreaSeries.coordinateToPrice(param.point.y);
+            }
+            if (clickedPrice != null && !isNaN(clickedPrice) && clickedPrice > 0) {
+              openCreateAlertWithPrice(state.activeSymbol, Number(clickedPrice));
+            }
+          });
+
           let lastChartW = 0;
           let lastChartH = 0;
           const resizeObserver = new ResizeObserver(entries => {
@@ -4105,6 +4162,28 @@
         canvasHoverPoint = null;
         renderFallbackCanvas();
         renderChartSummaryHud();
+      });
+
+      canvas.addEventListener('click', e => {
+        const rect = canvas.getBoundingClientRect();
+        const mouseY = e.clientY - rect.top;
+        const padTop = 30;
+        const padBottom = 35;
+        const plotHeight = rect.height - padTop - padBottom;
+        const rawHistory = state.chartHistory.get(state.activeSymbol) || [];
+        if (rawHistory.length < 2) return;
+        const prices = rawHistory.map(h => convertPrice(h.value, state.activeSymbol));
+        const rawMin = Math.min(...prices);
+        const rawMax = Math.max(...prices);
+        const spread = (rawMax - rawMin) || (rawMin * 0.01) || 1;
+        const minPrice = rawMin - (spread * 0.05);
+        const maxPrice = rawMax + (spread * 0.05);
+        const range = maxPrice - minPrice;
+        const clampedY = Math.max(padTop, Math.min(rect.height - padBottom, mouseY));
+        const clickedPrice = maxPrice - ((clampedY - padTop) / plotHeight) * range;
+        if (clickedPrice > 0 && !isNaN(clickedPrice)) {
+          openCreateAlertWithPrice(state.activeSymbol, clickedPrice);
+        }
       });
 
       resizeFallbackCanvas();
@@ -5147,7 +5226,9 @@
       if (targetTab) {
         switchAlertTab(targetTab);
       }
-      useActiveSymbolForAlert();
+      if (!state.editingAlertId) {
+        useActiveSymbolForAlert();
+      }
       loadAlerts();
     }
 
@@ -5182,6 +5263,110 @@
         closeAlertsDrawer();
       }
     });
+
+    // --- Chart Click-to-Alert and Alert Editing ---
+    function openCreateAlertWithPrice(symbol, price) {
+      const sym = (symbol || state.activeSymbol || 'TCS.NS').trim().toUpperCase();
+      cancelAlertEdit(); // Clear any ongoing edit
+      openAlertsDrawer('create');
+      if (dom.alertSymbolInput) dom.alertSymbolInput.value = sym;
+      const quote = state.quotes.get(sym);
+      const currentPrice = quote ? quote.price : null;
+      if (dom.alertCurrentPrice) {
+        dom.alertCurrentPrice.textContent = currentPrice != null ? formatCurrency(currentPrice, sym) : '--';
+      }
+      if (dom.alertTargetPrice) {
+        dom.alertTargetPrice.value = Number(price).toFixed(2);
+        dom.alertTargetPrice.dataset.syncedSymbol = sym;
+      }
+      if (currentPrice != null) {
+        if (price >= currentPrice) {
+          if (dom.alertCondAbove) dom.alertCondAbove.checked = true;
+        } else {
+          if (dom.alertCondBelow) dom.alertCondBelow.checked = true;
+        }
+      }
+      showToast(`Selected ${formatCurrency(price, sym)} on chart for ${sym}`, 'info');
+    }
+
+    function editAlertRule(ruleId) {
+      const rule = (state.alertRules || []).find(r => r.id === ruleId);
+      if (!rule) {
+        showToast('Rule not found for editing', 'error');
+        return;
+      }
+      state.editingAlertId = rule.id;
+      openAlertsDrawer('create');
+
+      // Populate form fields
+      if (dom.alertSymbolInput) {
+        dom.alertSymbolInput.value = rule.symbol;
+        dom.alertSymbolInput.disabled = true; // Symbol is locked during edit
+      }
+      const quote = state.quotes.get(rule.symbol);
+      const currentPrice = quote ? quote.price : null;
+      if (dom.alertCurrentPrice) {
+        dom.alertCurrentPrice.textContent = currentPrice != null ? formatCurrency(currentPrice, rule.symbol) : '--';
+      }
+      if (dom.alertTargetPrice) {
+        dom.alertTargetPrice.value = Number(rule.targetPrice).toFixed(2);
+        dom.alertTargetPrice.dataset.syncedSymbol = rule.symbol;
+      }
+
+      if (rule.condition === 'BELOW') {
+        if (dom.alertCondBelow) dom.alertCondBelow.checked = true;
+      } else {
+        if (dom.alertCondAbove) dom.alertCondAbove.checked = true;
+      }
+
+      if (rule.triggerMode === 'RECURRING') {
+        if (dom.alertModeRecurring) dom.alertModeRecurring.checked = true;
+      } else {
+        if (dom.alertModeOneshot) dom.alertModeOneshot.checked = true;
+      }
+      handleTriggerModeChange();
+
+      if (dom.alertCooldownSelect) {
+        dom.alertCooldownSelect.value = String(rule.cooldownMinutes || 15);
+      }
+      if (dom.alertNotifyUi) {
+        dom.alertNotifyUi.checked = rule.notifyUi !== false;
+      }
+      if (dom.alertNotifyTelegram) {
+        dom.alertNotifyTelegram.checked = !!rule.notifyTelegram;
+      }
+
+      // Show editing banner & update button label
+      if (dom.alertEditBanner) dom.alertEditBanner.style.display = 'flex';
+      if (dom.alertEditingIdLabel) dom.alertEditingIdLabel.textContent = `${rule.symbol} (${rule.id.substring(0, 8)}...)`;
+      const tabBtn = document.getElementById('tab-btn-create');
+      if (tabBtn) tabBtn.querySelector('span').textContent = 'Edit Alert';
+      if (dom.btnCreateAlert) {
+        dom.btnCreateAlert.innerHTML = `
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span>Update Alert Rule</span>
+        `;
+      }
+    }
+
+    function cancelAlertEdit() {
+      state.editingAlertId = null;
+      if (dom.alertSymbolInput) dom.alertSymbolInput.disabled = false;
+      if (dom.alertEditBanner) dom.alertEditBanner.style.display = 'none';
+      const tabBtn = document.getElementById('tab-btn-create');
+      if (tabBtn) tabBtn.querySelector('span').textContent = 'Create Alert';
+      if (dom.btnCreateAlert) {
+        dom.btnCreateAlert.innerHTML = `
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Create Alert Rule</span>
+        `;
+      }
+    }
 
     // --- Form Pre-fills & User Actions ---
     function useActiveSymbolForAlert() {
@@ -5327,6 +5512,13 @@
             </div>
             ${channels.length > 0 ? `<div class="rule-meta-row" style="color:var(--text-muted);"><span>Channels: ${channels.join(' &bull; ')}</span></div>` : ''}
             <div class="rule-actions-row">
+              <button type="button" class="btn-rule-btn edit" onclick="editAlertRule('${escapeHtml(rule.id)}')" title="Edit alert rule parameters">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+                <span>Edit</span>
+              </button>
               ${toggleBtnHtml}
               <button type="button" class="btn-rule-btn delete" onclick="deleteAlertRule('${escapeHtml(rule.id)}')" title="Delete rule">
                 <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -5424,11 +5616,17 @@
         notifyTelegram
       };
 
+      const isEdit = !!state.editingAlertId;
+      const endpoint = isEdit ? './api/alerts/update' : './api/alerts/create';
+      if (isEdit) {
+        payload.id = state.editingAlertId;
+      }
+
       try {
         dom.btnCreateAlert.disabled = true;
-        dom.btnCreateAlert.textContent = 'Creating rule...';
+        dom.btnCreateAlert.textContent = isEdit ? 'Updating rule...' : 'Creating rule...';
 
-        const resp = await fetch('./api/alerts/create', {
+        const resp = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -5439,20 +5637,23 @@
           throw new Error(errText || `Server error (${resp.status})`);
         }
 
-        showToast(`Alert created for ${symbol} (${condition} ${targetPrice})`, 'success');
+        showToast(isEdit ? `Alert rule updated for ${symbol}` : `Alert created for ${symbol} (${condition} ${targetPrice})`, 'success');
+        cancelAlertEdit();
         await loadAlerts();
         switchAlertTab('active');
       } catch (err) {
-        showToast(`Failed to create alert: ${err.message}`, 'error');
+        showToast(`Failed to ${isEdit ? 'update' : 'create'} alert: ${err.message}`, 'error');
       } finally {
         dom.btnCreateAlert.disabled = false;
-        dom.btnCreateAlert.innerHTML = `
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-          <span>Create Alert Rule</span>
-        `;
+        if (!state.editingAlertId) {
+          dom.btnCreateAlert.innerHTML = `
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Create Alert Rule</span>
+          `;
+        }
       }
     }
 
