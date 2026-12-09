@@ -493,9 +493,7 @@ public class MarketHttpServer {
                 }
                 case "/lots/create" -> dispatchJsonBody(exchange, method, false, portfolioController::handleCreateLotJson);
                 case "/lots/update" -> dispatchJsonBody(exchange, method, false, portfolioController::handleUpdateLotJson);
-                case "/lots/sell" -> dispatchJsonBody(exchange, method, false, portfolioController::handleSellLotJson);
                 case "/lots/delete" -> dispatchJsonBody(exchange, method, true, portfolioController::handleDeleteLotJson);
-                case "/realized/delete" -> dispatchJsonBody(exchange, method, true, portfolioController::handleDeleteRealizedJson);
                 default -> sendError(exchange, 404, "Not Found");
             }
         } catch (IllegalArgumentException e) {

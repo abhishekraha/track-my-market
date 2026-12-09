@@ -13,9 +13,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -23,25 +21,15 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.UnaryOperator;
 
 /**
- * Thread-safe repository managing open holding lots and realized trades
+ * Thread-safe repository managing open holding lots
  * with virtual-thread JSON persistence, atomic file replacement, and symbol auto-subscription.
  */
 public class PortfolioRepository implements AutoCloseable {
 
     public static final Path DEFAULT_STORAGE_PATH = Path.of("data", "portfolio.json");
-    public static final int MAX_REALIZED_HISTORY = 500;
-
-    private static final double QUANTITY_EPSILON = 1e-9;
-
-    /**
-     * Outcome of an atomic lot sell operation containing the generated realized trade
-     * and the updated remaining lot (or null if the lot was fully closed).
-     */
-    public record SellResult(RealizedTrade trade, HoldingLot remainingLot) {}
 
     private final Path storagePath;
     private final ConcurrentHashMap<String, HoldingLot> lots = new ConcurrentHashMap<>();
-    private final ConcurrentLinkedDeque<RealizedTrade> realizedTrades = new ConcurrentLinkedDeque<>();
     private final MarketDataProvider provider;
     private final ExecutorService persistenceExecutor;
     private final Object fileWriteLock = new Object();
@@ -154,105 +142,6 @@ public class PortfolioRepository implements AutoCloseable {
     }
 
     /**
-     * Atomically sells part or all of an open holding lot, creating a realized trade record
-     * and updating or removing the source lot.
-     */
-    public synchronized SellResult sellLot(String lotId, double sellQuantity, double sellPrice, String sellDate) {
-        if (lotId == null || lotId.isBlank()) {
-            throw new IllegalArgumentException("lotId must not be blank");
-        }
-        HoldingLot lot = lots.get(lotId);
-        if (lot == null) {
-            throw new IllegalArgumentException("Holding lot not found: " + lotId);
-        }
-        if (!Double.isFinite(sellQuantity) || sellQuantity <= 0) {
-            throw new IllegalArgumentException("Sell quantity must be positive");
-        }
-        if (!Double.isFinite(sellPrice) || sellPrice <= 0) {
-            throw new IllegalArgumentException("Sell price must be positive");
-        }
-        if (sellQuantity > lot.quantity() + QUANTITY_EPSILON) {
-            throw new IllegalArgumentException(
-                "Sell quantity " + sellQuantity + " exceeds available lot quantity " + lot.quantity()
-            );
-        }
-
-        double remaining = lot.quantity() - sellQuantity;
-        double soldQty = remaining <= QUANTITY_EPSILON ? lot.quantity() : sellQuantity;
-        long nowMs = System.currentTimeMillis();
-
-        HoldingLot remainingLot;
-        if (remaining <= QUANTITY_EPSILON) {
-            lots.remove(lotId);
-            remainingLot = null;
-        } else {
-            remainingLot = new HoldingLot(
-                lot.id(),
-                lot.symbol(),
-                remaining,
-                lot.buyPrice(),
-                lot.buyDate(),
-                lot.notes(),
-                lot.createdAtEpochMs(),
-                nowMs
-            );
-            lots.put(lotId, remainingLot);
-        }
-
-        double realizedPnl = (sellPrice - lot.buyPrice()) * soldQty;
-        double realizedPnlPct = lot.buyPrice() > 0
-            ? ((sellPrice - lot.buyPrice()) / lot.buyPrice()) * 100.0
-            : 0.0;
-
-        RealizedTrade trade = new RealizedTrade(
-            UUID.randomUUID().toString(),
-            lot.id(),
-            lot.symbol(),
-            soldQty,
-            lot.buyPrice(),
-            lot.buyDate(),
-            sellPrice,
-            sellDate != null ? sellDate : "",
-            realizedPnl,
-            realizedPnlPct,
-            nowMs
-        );
-
-        realizedTrades.addFirst(trade);
-        while (realizedTrades.size() > MAX_REALIZED_HISTORY) {
-            realizedTrades.pollLast();
-        }
-        stateVersion++;
-
-        persistAsync();
-        return new SellResult(trade, remainingLot);
-    }
-
-    /**
-     * Returns realized trade history in newest-first order, capped at MAX_REALIZED_HISTORY.
-     */
-    public List<RealizedTrade> getRealizedTrades() {
-        return Collections.unmodifiableList(new ArrayList<>(realizedTrades));
-    }
-
-    /**
-     * Deletes a realized trade record by ID.
-     *
-     * @return true if a trade was removed
-     */
-    public synchronized boolean deleteRealizedTrade(String id) {
-        if (id == null) {
-            return false;
-        }
-        boolean removed = realizedTrades.removeIf(trade -> id.equals(trade.id()));
-        if (removed) {
-            stateVersion++;
-            persistAsync();
-        }
-        return removed;
-    }
-
-    /**
      * Schedules asynchronous persistence on the virtual-thread executor.
      */
     public void persistAsync() {
@@ -274,7 +163,7 @@ public class PortfolioRepository implements AutoCloseable {
         final String json;
         synchronized (this) {
             version = stateVersion;
-            json = PortfolioJsonCodec.serialize(getAllLots(), getRealizedTrades());
+            json = PortfolioJsonCodec.serialize(getAllLots());
         }
 
         synchronized (fileWriteLock) {
@@ -325,23 +214,12 @@ public class PortfolioRepository implements AutoCloseable {
 
         try {
             String json = Files.readString(storagePath, StandardCharsets.UTF_8);
-            PortfolioJsonCodec.Snapshot snapshot = PortfolioJsonCodec.deserialize(json);
+            List<HoldingLot> loadedLots = PortfolioJsonCodec.deserialize(json);
 
             lots.clear();
-            if (snapshot.lots() != null) {
-                for (HoldingLot lot : snapshot.lots()) {
-                    lots.put(lot.id(), lot);
-                    ensureSubscribed(lot.symbol());
-                }
-            }
-
-            realizedTrades.clear();
-            if (snapshot.realizedTrades() != null) {
-                for (RealizedTrade trade : snapshot.realizedTrades()) {
-                    if (realizedTrades.size() < MAX_REALIZED_HISTORY) {
-                        realizedTrades.add(trade);
-                    }
-                }
+            for (HoldingLot lot : loadedLots) {
+                lots.put(lot.id(), lot);
+                ensureSubscribed(lot.symbol());
             }
             stateVersion++;
         } catch (Exception e) {

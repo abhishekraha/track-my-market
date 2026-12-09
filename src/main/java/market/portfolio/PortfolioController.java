@@ -12,12 +12,10 @@ import java.util.regex.Pattern;
 
 /**
  * REST controller implementing business logic, validation, and JSON handling for:
- * - Querying open holding lots and realized trade history (/api/portfolio)
+ * - Querying open holding lots (/api/portfolio)
  * - Creating holding lots with auto-subscription (/api/portfolio/lots/create)
  * - Updating existing holding lots (/api/portfolio/lots/update)
- * - Selling part or all of a holding lot (/api/portfolio/lots/sell)
  * - Deleting holding lots (/api/portfolio/lots/delete)
- * - Deleting realized trade history records (/api/portfolio/realized/delete)
  */
 public class PortfolioController {
 
@@ -36,13 +34,10 @@ public class PortfolioController {
     /**
      * Handles GET /api/portfolio
      *
-     * @return JSON response containing open lots and realized trades
+     * @return JSON response containing open holding lots
      */
     public String handleGetPortfolioJson() {
-        return PortfolioJsonCodec.serializePortfolioResponse(
-            repository.getAllLots(),
-            repository.getRealizedTrades()
-        );
+        return PortfolioJsonCodec.serializePortfolioResponse(repository.getAllLots());
     }
 
     /**
@@ -109,33 +104,6 @@ public class PortfolioController {
     }
 
     /**
-     * Handles POST /api/portfolio/lots/sell
-     *
-     * @param bodyJson JSON request payload
-     * @return JSON response containing generated realized trade and remaining lot (or null)
-     */
-    public String handleSellLotJson(String bodyJson) {
-        Map<String, Object> map = parseBody(bodyJson);
-
-        String id = requireId(map);
-        HoldingLot existing = repository.getLot(id);
-        if (existing == null) {
-            throw new IllegalArgumentException("Holding lot not found: " + id);
-        }
-
-        double sellPrice = parseRequiredPositiveDouble(map, "sellPrice", "Sell price");
-        double sellQuantity = parseOptionalPositiveDouble(map, "quantity", existing.quantity(), "Sell quantity");
-        String sellDate = parseOptionalIsoDate(map, "sellDate", LocalDate.now().toString());
-
-        PortfolioRepository.SellResult result = repository.sellLot(id, sellQuantity, sellPrice, sellDate);
-        return "{\"success\":true,\"realizedTrade\":"
-            + PortfolioJsonCodec.serializeRealizedTrade(result.trade())
-            + ",\"remainingLot\":"
-            + PortfolioJsonCodec.serializeLot(result.remainingLot())
-            + "}";
-    }
-
-    /**
      * Handles POST /api/portfolio/lots/delete
      *
      * @param bodyJson JSON request payload
@@ -145,19 +113,6 @@ public class PortfolioController {
         Map<String, Object> map = parseBody(bodyJson);
         String id = requireId(map);
         boolean deleted = repository.deleteLot(id);
-        return "{\"success\":" + deleted + ",\"deletedId\":\"" + AlertJsonCodec.escapeJson(id) + "\"}";
-    }
-
-    /**
-     * Handles POST /api/portfolio/realized/delete
-     *
-     * @param bodyJson JSON request payload
-     * @return JSON response confirming deletion
-     */
-    public String handleDeleteRealizedJson(String bodyJson) {
-        Map<String, Object> map = parseBody(bodyJson);
-        String id = requireId(map);
-        boolean deleted = repository.deleteRealizedTrade(id);
         return "{\"success\":" + deleted + ",\"deletedId\":\"" + AlertJsonCodec.escapeJson(id) + "\"}";
     }
 
