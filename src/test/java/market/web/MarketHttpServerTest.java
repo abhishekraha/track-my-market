@@ -4,6 +4,8 @@ import market.alert.AlertController;
 import market.alert.AlertRepository;
 import market.alert.AlertRuleEngine;
 import market.bus.aeron.AeronTelemetryCollector;
+import market.portfolio.PortfolioController;
+import market.portfolio.PortfolioRepository;
 import market.provider.yahoo.YahooFinanceProvider;
 import market.sbe.MarketTickEncoder;
 import market.sbe.MessageHeaderEncoder;
@@ -36,6 +38,8 @@ class MarketHttpServerTest {
     private AlertRepository alertRepository;
     private AlertRuleEngine alertEngine;
     private AlertController alertController;
+    private PortfolioRepository portfolioRepository;
+    private PortfolioController portfolioController;
     private HttpClient client;
 
     @BeforeEach
@@ -50,6 +54,10 @@ class MarketHttpServerTest {
         alertEngine = new AlertRuleEngine(alertRepository);
         alertController = new AlertController(alertRepository, alertEngine, null, provider);
 
+        java.nio.file.Path tempPortfolioPath = java.nio.file.Files.createTempFile("portfolio-test-", ".json");
+        portfolioRepository = new PortfolioRepository(tempPortfolioPath, provider);
+        portfolioController = new PortfolioController(portfolioRepository);
+
         server = new MarketHttpServer(
             "127.0.0.1",
             0,
@@ -57,7 +65,8 @@ class MarketHttpServerTest {
             broadcaster,
             controller,
             new AeronTelemetryCollector(),
-            alertController
+            alertController,
+            portfolioController
         );
         server.start();
 
@@ -73,6 +82,9 @@ class MarketHttpServerTest {
         }
         if (alertRepository != null) {
             alertRepository.close();
+        }
+        if (portfolioRepository != null) {
+            portfolioRepository.close();
         }
     }
 
@@ -94,6 +106,11 @@ class MarketHttpServerTest {
         assertThat(rootResp.statusCode()).isEqualTo(200);
         assertThat(rootResp.headers().firstValue("Content-Type")).hasValueSatisfying(ct -> assertThat(ct).contains("text/html"));
         assertThat(rootResp.body()).containsIgnoringCase("Track My Market");
+        assertThat(rootResp.body()).contains("btn-portfolio-page");
+        assertThat(rootResp.body()).contains("href=\"./portfolio\"");
+        assertThat(rootResp.body()).contains("header-portfolio-pnl");
+        assertThat(rootResp.body()).contains("./api/portfolio");
+        assertThat(rootResp.body()).doesNotContain("portfolio-drawer");
 
         HttpRequest indexReq = HttpRequest.newBuilder()
             .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/index.html"))
@@ -462,5 +479,223 @@ class MarketHttpServerTest {
         HttpResponse<String> delResp = client.send(delReq, HttpResponse.BodyHandlers.ofString());
         assertThat(delResp.statusCode()).isEqualTo(200);
         assertThat(delResp.body()).contains("\"success\":true");
+    }
+
+    @Test
+    @DisplayName("Should serve Portfolio CRUD and validation/error responses under context path")
+    void shouldServePortfolioEndpoints() throws Exception {
+        // 1. GET /api/portfolio initially returns empty lots
+        HttpRequest getReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio"))
+            .GET()
+            .build();
+        HttpResponse<String> getResp = client.send(getReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(getResp.statusCode()).isEqualTo(200);
+        assertThat(getResp.headers().firstValue("Content-Type")).hasValueSatisfying(ct -> assertThat(ct).contains("application/json"));
+        assertThat(getResp.body()).isEqualTo("{\"lots\":[]}");
+
+        // 2. POST /api/portfolio/lots/create creates a new holding lot
+        String createLotJson = """
+            {
+                "symbol": "TCS.NS",
+                "quantity": 10,
+                "buyPrice": 3500.0,
+                "buyDate": "2026-12-01",
+                "notes": "Long term core"
+            }
+            """;
+        HttpRequest createReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/lots/create"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(createLotJson))
+            .build();
+        HttpResponse<String> createResp = client.send(createReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(createResp.statusCode()).isEqualTo(200);
+        assertThat(createResp.body()).contains("\"success\":true");
+        assertThat(createResp.body()).contains("\"symbol\":\"TCS.NS\"");
+        assertThat(createResp.body()).contains("\"buyPrice\":3500.0");
+
+        String createBody = createResp.body();
+        int lotIdIdx = createBody.indexOf("\"id\":\"") + 6;
+        int lotIdEnd = createBody.indexOf("\"", lotIdIdx);
+        String lotId = createBody.substring(lotIdIdx, lotIdEnd);
+
+        // 3. POST /api/portfolio/lots/update updates the lot
+        String updateLotJson = """
+            {
+                "id": "%s",
+                "quantity": 12,
+                "buyPrice": 3450.0,
+                "notes": "Averaged down"
+            }
+            """.formatted(lotId);
+        HttpRequest updateReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/lots/update"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(updateLotJson))
+            .build();
+        HttpResponse<String> updateResp = client.send(updateReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(updateResp.statusCode()).isEqualTo(200);
+        assertThat(updateResp.body()).contains("\"success\":true");
+        assertThat(updateResp.body()).contains("\"quantity\":12.0");
+        assertThat(updateResp.body()).contains("\"buyPrice\":3450.0");
+
+        // 4. POST /api/portfolio/lots/delete removes the lot
+        HttpRequest delLotReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/lots/delete"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("{\"id\":\"" + lotId + "\"}"))
+            .build();
+        HttpResponse<String> delLotResp = client.send(delLotReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(delLotResp.statusCode()).isEqualTo(200);
+        assertThat(delLotResp.body()).contains("\"success\":true");
+        assertThat(delLotResp.body()).contains("\"deletedId\":\"" + lotId + "\"");
+
+        // 5. DELETE method is also accepted for /lots/delete
+        HttpRequest deleteMethodLotReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/lots/delete"))
+            .header("Content-Type", "application/json")
+            .method("DELETE", HttpRequest.BodyPublishers.ofString("{\"id\":\"non-existent\"}"))
+            .build();
+        HttpResponse<String> deleteMethodLotResp = client.send(deleteMethodLotReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(deleteMethodLotResp.statusCode()).isEqualTo(200);
+        assertThat(deleteMethodLotResp.body()).contains("\"success\":false");
+
+        // 6. 400 on invalid buyPrice
+        HttpRequest badPriceReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/lots/create"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("{\"symbol\":\"TCS.NS\",\"buyPrice\":-50}"))
+            .build();
+        HttpResponse<String> badPriceResp = client.send(badPriceReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(badPriceResp.statusCode()).isEqualTo(400);
+        assertThat(badPriceResp.body()).contains("\"error\":");
+
+        // 7. 405 on GET /api/portfolio/lots/create
+        HttpRequest wrongMethodReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/lots/create"))
+            .GET()
+            .build();
+        HttpResponse<String> wrongMethodResp = client.send(wrongMethodReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(wrongMethodResp.statusCode()).isEqualTo(405);
+
+        // 8. 404 on unknown sub-path under /api/portfolio
+        HttpRequest unknownReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/unknown"))
+            .GET()
+            .build();
+        HttpResponse<String> unknownResp = client.send(unknownReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(unknownResp.statusCode()).isEqualTo(404);
+
+        // 9. 503 when PortfolioController is null
+        MarketHttpServer noPortfolioServer = new MarketHttpServer(
+            "127.0.0.1",
+            0,
+            "/market",
+            broadcaster,
+            controller,
+            new AeronTelemetryCollector(),
+            alertController
+        );
+        noPortfolioServer.start();
+        try {
+            HttpRequest unavailableReq = HttpRequest.newBuilder()
+                .uri(URI.create("http://127.0.0.1:" + noPortfolioServer.getPort() + "/market/api/portfolio"))
+                .GET()
+                .build();
+            HttpResponse<String> unavailableResp = client.send(unavailableReq, HttpResponse.BodyHandlers.ofString());
+            assertThat(unavailableResp.statusCode()).isEqualTo(503);
+            assertThat(unavailableResp.body()).contains("\"error\":");
+        } finally {
+            noPortfolioServer.stop();
+        }
+    }
+
+    @Test
+    @DisplayName("Should serve /api/portfolio/tax/countries and /api/portfolio/tax/estimate endpoints")
+    void shouldServePortfolioTaxEndpoints() throws Exception {
+        HttpRequest countriesReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/tax/countries"))
+            .GET()
+            .build();
+        HttpResponse<String> countriesResp = client.send(countriesReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(countriesResp.statusCode()).isEqualTo(200);
+        assertThat(countriesResp.body()).contains(
+            "\"countryCode\":\"IN\"",
+            "\"countryCode\":\"US\"",
+            "\"countryCode\":\"AE\"",
+            "\"countryCode\":\"RU\""
+        );
+
+        // Create two lots (one long-term, one short-term) for RELIANCE.NS
+        HttpRequest ltReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/lots/create"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("{\"symbol\":\"RELIANCE.NS\",\"quantity\":10,\"buyPrice\":1000,\"buyDate\":\"2024-01-01\"}"))
+            .build();
+        assertThat(client.send(ltReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        HttpRequest stReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/lots/create"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("{\"symbol\":\"RELIANCE.NS\",\"quantity\":5,\"buyPrice\":1200,\"buyDate\":\"2026-06-01\"}"))
+            .build();
+        assertThat(client.send(stReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        HttpRequest estReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/tax/estimate"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("{\"countryCode\":\"IN\",\"symbol\":\"RELIANCE.NS\",\"sellPrice\":1500,\"sellDate\":\"2026-12-09\",\"applyExemption\":true,\"includeCess\":true}"))
+            .build();
+        HttpResponse<String> estResp = client.send(estReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(estResp.statusCode()).isEqualTo(200);
+        assertThat(estResp.body())
+            .contains("\"success\":true", "\"shortTermQuantity\":5.0", "\"longTermQuantity\":10.0", "\"shortTermTotalTax\":312.0")
+            .contains("\"netProfitAfterTax\":", "\"splitByHoldingPeriod\":true");
+
+        // US, AE, RU estimates all return 200
+        for (String cc : List.of("US", "AE", "RU")) {
+            HttpRequest ccReq = HttpRequest.newBuilder()
+                .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/tax/estimate"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"countryCode\":\"" + cc + "\",\"symbol\":\"RELIANCE.NS\",\"sellPrice\":1500,\"sellDate\":\"2026-12-09\"}"))
+                .build();
+            HttpResponse<String> ccResp = client.send(ccReq, HttpResponse.BodyHandlers.ofString());
+            assertThat(ccResp.statusCode()).isEqualTo(200);
+            assertThat(ccResp.body()).contains("\"success\":true", "\"countryCode\":\"" + cc + "\"");
+        }
+
+        // Unsupported country ZZ returns 400 with helpful error message
+        HttpRequest unknownCountryReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/tax/estimate"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("{\"countryCode\":\"ZZ\",\"symbol\":\"RELIANCE.NS\",\"sellPrice\":1500}"))
+            .build();
+        HttpResponse<String> unknownCountryResp = client.send(unknownCountryReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(unknownCountryResp.statusCode()).isEqualTo(400);
+        assertThat(unknownCountryResp.body()).contains("Unsupported");
+    }
+
+    @Test
+    @DisplayName("Should serve dedicated Portfolio & Tax Estimator page at /portfolio")
+    void shouldServePortfolioPage() throws Exception {
+        for (String suffix : List.of("/market/portfolio", "/market/portfolio/", "/market/portfolio.html")) {
+            HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create("http://127.0.0.1:" + server.getPort() + suffix))
+                .GET()
+                .build();
+            HttpResponse<String> resp = client.send(req, HttpResponse.BodyHandlers.ofString());
+            assertThat(resp.statusCode()).isEqualTo(200);
+            assertThat(resp.headers().firstValue("Content-Type")).hasValueSatisfying(ct -> assertThat(ct).contains("text/html"));
+            assertThat(resp.body()).contains("pf-tax-panel");
+            assertThat(resp.body()).contains("pf-tax-country-select");
+            assertThat(resp.body()).contains("pf-add-modal");
+            assertThat(resp.body()).contains("pf-tax-modal");
+            assertThat(resp.body()).contains("btn-pf-add-holding");
+            assertThat(resp.body()).contains("pf-add-card-title");
+            assertThat(resp.body()).contains("/api/portfolio/tax/countries");
+            assertThat(resp.body()).contains("/api/portfolio/tax/estimate");
+            assertThat(resp.body()).contains("/api/portfolio");
+        }
     }
 }

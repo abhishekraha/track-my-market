@@ -10,7 +10,8 @@
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg?style=for-the-badge)](LICENSE)
 
 > **A pluggable financial market data engine built using Real Logic Aeron IPC, Zero-Allocation Simple Binary Encoding (SBE v1), and Java 25 Virtual Threads.**  
-> Designed with a decoupled, modular architecture so developers can easily plug in custom exchange feeds, lower-latency hardware/kernel-bypass transports, or specialized order book adapters. Streams real-time quotes and historical price action across NSE/BSE, US Equities, and Global Indices with **zero KYC, zero Demat account requirements, and zero API keys.**
+> Designed with a decoupled, modular architecture so developers can easily plug in custom exchange feeds, lower-latency hardware/kernel-bypass transports, or specialized order book adapters. Streams real-time quotes and historical price action across NSE/BSE, US Equities, and Global Indices with **zero KYC, zero Demat account requirements, and zero API keys.**  
+> Ships with a live trading desk, rule-based alerts with Telegram delivery, portfolio P&L tracking, and a modular capital-gains tax visualizer for India, the US, Dubai/UAE, and Russia.
 
 ---
 
@@ -39,7 +40,7 @@ flowchart LR
     end
 
     subgraph Ingress["Two-Tier Ingress (Nginx)"]
-        NGINX["Nginx Proxy (:8081)<br/>gzip + unbuffered SSE"]
+        NGINX["Nginx Proxy (:8082)<br/>gzip + unbuffered SSE"]
     end
 
     subgraph Client["Trader Terminal (Browser)"]
@@ -70,7 +71,24 @@ flowchart LR
 - **💱 Real-Time Currency Flip**: Seamlessly converts asset native currencies (INR, USD, GBP, EUR, etc.) into the user's browser-detected local currency (or arbitrary target currency via right-click cycling) with live `/api/fx` backend rates.
 - **🕒 Dual-Engine Timezone Modes**: Instant toggle between Exchange Native Market Time (e.g. IST for NSE, ET for NASDAQ) and User Browser Local Time.
 - **📈 Zero-Layout-Shift Interactive Charts**: High-performance TradingView Lightweight Charts supporting 13 timeframes (1H, 3H, 6H, 12H, 1D, 3D, 1W, 1M, 6M, 1Y, 3Y, 5Y, ALL) with pixel-locked HUD metrics to prevent layout thrashing and an automatic Canvas fallback.
+- **🔔 Rule-Based Alerting & Telegram Dispatch**: Edge-triggered `ABOVE`/`BELOW` alerts with one-shot and auto-rearming recurring modes, configurable cooldowns, persisted history, chart-click prefill, and optional Telegram notifications.
+- **💼 Portfolio P&L Tracker**: Multi-lot holdings with live unrealized and day's P&L, FX-aware aggregation, atomic JSON persistence, and auto-subscription of held symbols.
+- **🧾 Modular Capital-Gains Tax Visualizer**: Simulated "Visualize Sell" with FIFO lot allocation, short-term/long-term splits, net payout after tax, per-lot LTCG eligibility dates, and a "wait until long-term" savings projection. Country rules are pluggable modules for **India, US, Dubai/UAE, and Russia**, including domestic vs foreign-asset treatment.
 - **🔓 Unrestricted Public Ingestion**: Real-time tick generation and market tracking with zero proprietary broker authentication or Demat account dependencies.
+
+---
+
+## 💼 Portfolio & Capital-Gains Tax Desk
+
+The header **Portfolio** pill opens a dedicated desk at `/portfolio`:
+
+- Add, edit, and delete holding lots (symbol, buy date, buy price, quantity, notes).
+- Live unrealized P&L, day's P&L, and portfolio summary with FX conversion.
+- **Visualize Sell** simulates a sale without mutating holdings: FIFO allocation, short-term vs long-term split, tax, **net payout after tax**, and holding-period timelines.
+- **If held until long-term** shows the eligibility date, days remaining, projected tax, savings, and payout.
+- Tax domiciles: **India (IN)**, **United States (US)**, **Dubai/UAE (AE)**, **Russia (RU)** — with automatic domestic vs foreign-asset rules (e.g. US stocks held by an Indian resident use the 24-month foreign-asset threshold).
+
+> Tax figures are simplified estimates for planning, not tax advice. State taxes, surcharges, DTAA credits, indexation, and FX-adjusted cost basis are not modelled.
 
 ---
 
@@ -115,6 +133,9 @@ Requirements: **Java 25 (Temurin / OpenJDK)**
 
 # Open trading dashboard
 http://localhost:8080/
+
+# Open the portfolio & tax desk
+http://localhost:8080/portfolio
 ```
 
 ### Option 3: Headless CLI Latency Monitor
@@ -131,12 +152,25 @@ Run a zero-overhead console terminal that streams raw Aeron IPC frames and nanos
 
 | Endpoint | Method | Description |
 | :--- | :--- | :--- |
-| `/events/ticks` | `GET` | **Server-Sent Events (SSE)** streaming live decoded SBE market ticks. |
-| `/api/quotes` | `GET` | Snapshot of all subscribed symbols with latest price, ISIN, and provider. |
+| `/` | `GET` | Trading desk page (quotes, charts, alerts). |
+| `/portfolio` | `GET` | Portfolio P&L & capital-gains tax desk. |
+| `/api/stream` | `GET` | **Server-Sent Events (SSE)** initial snapshot followed by live decoded SBE ticks. |
+| `/api/symbols` | `GET` / `POST` / `DELETE` | List, add, or remove watchlist symbols. |
+| `/api/search` | `GET` | Symbol search (`?q=TCS`). |
 | `/api/chart` | `GET` | Historical candles & intraday points (`?symbol=TCS.NS&timeframe=1d`). |
 | `/api/fx` | `GET` | Live cross-currency foreign exchange rates against USD base. |
-| `/api/watchlist/add` | `POST` | Dynamically subscribe to any new stock symbol at runtime. |
-| `/api/watchlist/remove` | `POST` | Unsubscribe symbol from real-time ingestion loop. |
+| `/api/aeron/stats` | `GET` | Aeron telemetry snapshot. |
+| `/api/alerts` | `GET` / `POST` | List alerts; POST `/create`, `/update`, `/toggle`, `/delete`. |
+| `/api/alerts/telegram/config` | `GET` / `POST` | Read (masked) or save Telegram configuration. |
+| `/api/alerts/telegram/test` | `POST` | Send a Telegram test message. |
+| `/api/portfolio` | `GET` | List holding lots. |
+| `/api/portfolio/lots/create` | `POST` | Create a holding lot. |
+| `/api/portfolio/lots/update` | `POST` | Update a holding lot. |
+| `/api/portfolio/lots/delete` | `POST` / `DELETE` | Delete a holding lot. |
+| `/api/portfolio/tax/countries` | `GET` | Supported tax domiciles and rule metadata. |
+| `/api/portfolio/tax/estimate` | `POST` | Simulate a sell and estimate capital-gains tax, net payout, and LTCG wait projection. |
+
+All paths are prefixed by the configured context path (default `/`, e.g. `/market/api/...`). Validation errors return HTTP `400` with `{"error":"..."}`.
 
 ---
 
@@ -144,10 +178,17 @@ Run a zero-overhead console terminal that streams raw Aeron IPC frames and nanos
 
 | Variable | Default | Purpose |
 | :--- | :--- | :--- |
-| `MARKET_SYMBOLS` | `RELIANCE.NS,TCS.NS,INFY.NS,HDFCBANK.NS,TATAMOTORS.NS,BAJFINANCE.NS` | Comma-separated list of active symbols to stream on startup. |
+| `MARKET_SYMBOLS` | `RELIANCE.NS,TCS.NS,INFY.NS,HDFCBANK.NS` | Comma-separated list of active symbols to stream on startup. |
 | `MARKET_POLL_INTERVAL_MS` | `3000` | Ingestion poll frequency in milliseconds. |
-| `MARKET_UI_ENABLED` | `true` | Enables embedded HTTP server & SSE dispatcher. |
-| `MARKET_PORT` | `8080` | Internal Java server listening port. |
+| `MARKET_UI_ENABLED` | `false` (`true` in Docker, or pass `--enable-ui`) | Enables embedded HTTP server & SSE dispatcher. |
+| `MARKET_SERVER_PORT` | `8080` | Internal Java server listening port. |
+| `MARKET_SERVER_BIND_HOST` | `0.0.0.0` | Bind address for the HTTP server. |
+| `MARKET_SERVER_CONTEXT_PATH` | `/` | URL prefix (e.g. `/market` behind a reverse proxy). |
+| `YAHOO_FINANCE_BASE_URL` | `https://query1.finance.yahoo.com` | Yahoo Finance API base URL. |
+| `TELEGRAM_BOT_TOKEN` | empty | Telegram bot token for alert delivery (optional; can also be saved via the UI). |
+| `TELEGRAM_CHAT_ID` | empty | Telegram target chat id for alert delivery. |
+
+All variables can also be supplied as JVM system properties (`-Dmarket.server.port=...`, etc.).
 
 ---
 
@@ -155,28 +196,44 @@ Run a zero-overhead console terminal that streams raw Aeron IPC frames and nanos
 
 ```
 track-my-market/
-├── .github/                       # GitHub Actions workflows & configurations
+├── AGENTS.md                      # Canonical vendor-agnostic agent/contributor guide
+├── CLAUDE.md, GEMINI.md, ...      # Vendor-specific pointers to AGENTS.md
+├── .github/                       # GitHub config + Copilot instruction pointer
 ├── docs/                          # GitHub Pages showcase & documentation
+│   ├── AGENTS.md                  # Pointer to the root AGENTS.md
+│   ├── ROADMAP.md                 # Engineering milestones
 │   ├── index.html                 # Interactive landing page & trading desk preview
 │   └── .nojekyll                  # GitHub Pages static bypass
 ├── nginx/
 │   └── nginx.conf                 # Ingress proxy config (gzip, unbuffered SSE)
 ├── src/
-│   └── main/
-│       ├── java/market/           # Java 25 Aeron & SBE financial engine
-│       │   ├── MarketApp.java     # Application entrypoint & virtual thread orchestration
-│       │   ├── bus/               # Event bus abstractions & Aeron IPC ring buffer
-│       │   ├── consumer/          # Zero-copy SBE decoders & latency metric monitors
-│       │   ├── producer/          # High-frequency quote publishers
-│       │   ├── provider/          # Yahoo Finance & public market feed connectors
-│       │   └── web/               # Embedded HttpServer, SSE stream & dynamic watchlist
-│       └── resources/
-│           ├── market-data-schema.xml # SBE XML schema definition (MarketTick)
-│           └── web/               # Production Trading Desk UI (Lightweight Charts)
+│   ├── main/
+│   │   ├── java/market/           # Java 25 Aeron & SBE financial engine
+│   │   │   ├── MarketApp.java     # Application entrypoint & virtual thread orchestration
+│   │   │   ├── alert/             # Alert rules, edge engine, Telegram, JSON codec
+│   │   │   ├── bus/               # Event bus abstractions & Aeron IPC ring buffer
+│   │   │   ├── consumer/          # Zero-copy SBE decoders & latency metric monitors
+│   │   │   ├── portfolio/         # Holdings, persistence, controller, JSON codec
+│   │   │   │   └── tax/           # Modular per-country capital-gains calculators
+│   │   │   ├── producer/          # High-frequency quote publishers
+│   │   │   ├── provider/          # Yahoo Finance & public market feed connectors
+│   │   │   └── web/               # Embedded HttpServer, SSE stream & dynamic watchlist
+│   │   └── resources/
+│   │       ├── market-data-schema.xml # SBE XML schema definition (MarketTick)
+│   │       └── web/               # index.html (trading desk) + portfolio.html (tax desk)
+│   └── test/java/market/          # JUnit 5 + AssertJ test suites
 ├── build.gradle.kts               # Gradle build script with SBE stub generation
-├── docker-compose.yml             # Orchestration: Java engine (8080) + Nginx (8081)
+├── docker-compose.yml             # Orchestration: Java engine (8080) + Nginx (8082)
 └── Dockerfile                     # Multi-stage Eclipse Temurin 25 JRE container
 ```
+
+---
+
+## 🤖 Agent & Contributor Docs
+
+- **[`AGENTS.md`](AGENTS.md)** — canonical, vendor-agnostic engineering guide: architecture, commands, conventions, API contracts, tax-engine rules, and verification protocol.
+- `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.cursor/rules/`, `.windsurf/rules/`, `.clinerules`, `CONVENTIONS.md`, `.junie/`, `.amazonq/`, `.roo/`, `.agent/` — thin vendor-specific pointers to `AGENTS.md`.
+- **[`docs/ROADMAP.md`](docs/ROADMAP.md)** — phase status and backlog.
 
 ---
 

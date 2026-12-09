@@ -4,6 +4,8 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import market.alert.AlertController;
 import market.bus.aeron.AeronTelemetryCollector;
+import market.portfolio.PortfolioController;
+import market.portfolio.tax.TaxController;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -42,6 +44,8 @@ public class MarketHttpServer {
     private final DynamicWatchlistController watchlistController;
     private final AeronTelemetryCollector telemetryCollector;
     private final AlertController alertController;
+    private final PortfolioController portfolioController;
+    private final TaxController taxController;
 
     public MarketHttpServer(
         String bindHost,
@@ -73,10 +77,25 @@ public class MarketHttpServer {
         AeronTelemetryCollector telemetryCollector,
         AlertController alertController
     ) throws IOException {
+        this(bindHost, port, contextPath, broadcaster, watchlistController, telemetryCollector, alertController, null);
+    }
+
+    public MarketHttpServer(
+        String bindHost,
+        int port,
+        String contextPath,
+        MarketStreamBroadcaster broadcaster,
+        DynamicWatchlistController watchlistController,
+        AeronTelemetryCollector telemetryCollector,
+        AlertController alertController,
+        PortfolioController portfolioController
+    ) throws IOException {
         this.broadcaster = Objects.requireNonNull(broadcaster, "broadcaster must not be null");
         this.watchlistController = Objects.requireNonNull(watchlistController, "watchlistController must not be null");
         this.telemetryCollector = (telemetryCollector != null) ? telemetryCollector : new AeronTelemetryCollector();
         this.alertController = alertController;
+        this.portfolioController = portfolioController;
+        this.taxController = (portfolioController != null) ? new TaxController(portfolioController.getRepository()) : null;
         this.contextPath = normalizeContextPath(contextPath);
 
         this.server = HttpServer.create(new InetSocketAddress(bindHost, port), 0);
@@ -119,6 +138,7 @@ public class MarketHttpServer {
         server.createContext(fullPath("/api/fx"), this::handleFx);
         server.createContext(fullPath("/api/aeron/stats"), this::handleAeronStats);
         server.createContext(fullPath("/api/alerts"), this::handleAlerts);
+        server.createContext(fullPath("/api/portfolio"), this::handlePortfolio);
         server.createContext(baseContext, this::handleStatic);
     }
 
@@ -128,6 +148,9 @@ public class MarketHttpServer {
 
         String rootPath = fullPath("/");
         String indexFilePath = fullPath("/index.html");
+        String portfolioPath = fullPath("/portfolio");
+        String portfolioSlashPath = fullPath("/portfolio/");
+        String portfolioFilePath = fullPath("/portfolio.html");
         String baseNoSlash = (contextPath.length() > 1 && contextPath.endsWith("/"))
             ? contextPath.substring(0, contextPath.length() - 1)
             : contextPath;
@@ -135,8 +158,11 @@ public class MarketHttpServer {
         boolean isIndex = reqPath.equals(rootPath)
             || reqPath.equals(indexFilePath)
             || (!baseNoSlash.isEmpty() && reqPath.equals(baseNoSlash));
+        boolean isPortfolio = reqPath.equals(portfolioPath)
+            || reqPath.equals(portfolioSlashPath)
+            || reqPath.equals(portfolioFilePath);
 
-        if (!isIndex) {
+        if (!isIndex && !isPortfolio) {
             byte[] notFound = "Not Found".getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(404, notFound.length);
             try (OutputStream os = exchange.getResponseBody()) {
@@ -151,10 +177,18 @@ public class MarketHttpServer {
             return;
         }
 
+        String resourcePath = isPortfolio ? "/web/portfolio.html" : "/web/index.html";
         byte[] htmlBytes;
-        try (InputStream in = getClass().getResourceAsStream("/web/index.html")) {
+        try (InputStream in = getClass().getResourceAsStream(resourcePath)) {
             if (in != null) {
                 htmlBytes = in.readAllBytes();
+            } else if (isPortfolio) {
+                byte[] notFound = "Portfolio page not found".getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(404, notFound.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(notFound);
+                }
+                return;
             } else {
                 htmlBytes = FALLBACK_HTML.getBytes(StandardCharsets.UTF_8);
             }
@@ -450,6 +484,70 @@ public class MarketHttpServer {
         }
     }
 
+    private void handlePortfolio(HttpExchange exchange) throws IOException {
+        if (portfolioController == null) {
+            sendError(exchange, 503, "Portfolio system not available");
+            return;
+        }
+
+        String method = exchange.getRequestMethod().toUpperCase();
+        String path = exchange.getRequestURI().getPath();
+        String portfolioBase = fullPath("/api/portfolio");
+
+        String relPath = path.substring(portfolioBase.length());
+        if (relPath.endsWith("/") && relPath.length() > 1) {
+            relPath = relPath.substring(0, relPath.length() - 1);
+        }
+
+        try {
+            switch (relPath) {
+                case "", "/" -> {
+                    if (!"GET".equals(method)) {
+                        sendMethodNotAllowed(exchange);
+                        return;
+                    }
+                    sendJson(exchange, 200, portfolioController.handleGetPortfolioJson());
+                }
+                case "/lots/create" -> dispatchJsonBody(exchange, method, false, portfolioController::handleCreateLotJson);
+                case "/lots/update" -> dispatchJsonBody(exchange, method, false, portfolioController::handleUpdateLotJson);
+                case "/lots/delete" -> dispatchJsonBody(exchange, method, true, portfolioController::handleDeleteLotJson);
+                case "/tax/countries" -> {
+                    if (!"GET".equals(method)) {
+                        sendMethodNotAllowed(exchange);
+                        return;
+                    }
+                    sendJson(exchange, 200, taxController.handleGetCountriesJson());
+                }
+                case "/tax/estimate" -> dispatchJsonBody(exchange, method, false, taxController::handleEstimateTaxJson);
+                default -> sendError(exchange, 404, "Not Found");
+            }
+        } catch (IllegalArgumentException e) {
+            sendError(exchange, 400, e.getMessage());
+        } catch (Exception e) {
+            sendError(exchange, 500, "Internal Server Error: " + e.getMessage());
+        }
+    }
+
+    private void dispatchJsonBody(
+        HttpExchange exchange,
+        String method,
+        boolean allowDelete,
+        java.util.function.Function<String, String> handler
+    ) throws IOException {
+        boolean allowed = "POST".equals(method) || (allowDelete && "DELETE".equals(method));
+        if (!allowed) {
+            sendMethodNotAllowed(exchange);
+            return;
+        }
+        String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+        sendJson(exchange, 200, handler.apply(body));
+    }
+
+    private static void sendMethodNotAllowed(HttpExchange exchange) throws IOException {
+        exchange.sendResponseHeaders(405, -1);
+        exchange.close();
+    }
+
     private void sendJson(HttpExchange exchange, int statusCode, String json) throws IOException {
         byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
@@ -465,10 +563,7 @@ public class MarketHttpServer {
     }
 
     private static String escapeJson(String s) {
-        if (s == null) {
-            return "";
-        }
-        return s.replace("\\", "\\\\").replace("\"", "\\\"");
+        return market.alert.AlertJsonCodec.escapeJson(s);
     }
 
     public void start() {
@@ -497,5 +592,9 @@ public class MarketHttpServer {
 
     public AlertController getAlertController() {
         return alertController;
+    }
+
+    public PortfolioController getPortfolioController() {
+        return portfolioController;
     }
 }

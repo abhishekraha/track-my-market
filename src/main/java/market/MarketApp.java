@@ -7,6 +7,8 @@ import market.alert.AlertRuleEngine;
 import market.alert.TelegramDispatcher;
 import market.bus.aeron.AeronEventBus;
 import market.consumer.MarketDisplayConsumer;
+import market.portfolio.PortfolioController;
+import market.portfolio.PortfolioRepository;
 import market.producer.MarketDataProducer;
 import market.provider.yahoo.YahooFinanceProvider;
 import market.web.DynamicWatchlistController;
@@ -106,6 +108,7 @@ public class MarketApp {
         AlertRepository alertRepository = new AlertRepository(AlertRepository.DEFAULT_STORAGE_PATH, provider);
         TelegramDispatcher telegramDispatcher = new TelegramDispatcher();
         AlertRuleEngine alertEngine = new AlertRuleEngine(alertRepository, telegramDispatcher);
+        PortfolioRepository portfolioRepository = new PortfolioRepository(PortfolioRepository.DEFAULT_STORAGE_PATH, provider);
 
         MarketHttpServer webServer = null;
         MarketStreamBroadcaster broadcaster = null;
@@ -119,6 +122,7 @@ public class MarketApp {
                 telegramDispatcher,
                 provider
             );
+            PortfolioController portfolioController = new PortfolioController(portfolioRepository);
             try {
                 webServer = new MarketHttpServer(
                     bindHost,
@@ -127,7 +131,8 @@ public class MarketApp {
                     broadcaster,
                     watchlistController,
                     eventBus.telemetryCollector(),
-                    alertController
+                    alertController,
+                    portfolioController
                 );
             } catch (Exception e) {
                 throw new RuntimeException("Failed to initialize embedded web server", e);
@@ -144,6 +149,7 @@ public class MarketApp {
                 finalServer.stop();
             }
             alertRepository.close();
+            portfolioRepository.close();
             provider.stop();
             eventBus.close();
             System.out.println("Shutdown complete.");

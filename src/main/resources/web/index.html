@@ -1338,7 +1338,7 @@
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
-      z-index: 100;
+      z-index: 1100;
       pointer-events: none;
     }
 
@@ -1370,6 +1370,10 @@
 
     .toast.info {
       border-left: 4px solid var(--accent-blue);
+    }
+
+    .toast.warning {
+      border-left: 4px solid #f59e0b;
     }
 
     @keyframes slide-in {
@@ -2804,6 +2808,77 @@
       font-size: 0.68rem;
       color: #38bdf8;
     }
+    /* =========================================================
+       PORTFOLIO P&L HEADER BADGE
+       ========================================================= */
+    .btn-portfolio-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-medium);
+      border-radius: 0.5rem;
+      padding: 0.4rem 0.85rem;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+      outline: none;
+    }
+
+    .btn-portfolio-pill:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+      color: #ffffff;
+    }
+
+    .btn-portfolio-pill .portfolio-icon {
+      color: var(--accent-blue);
+      flex-shrink: 0;
+    }
+
+    .header-portfolio-pnl {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.08rem 0.45rem;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .header-portfolio-pnl.pnl-up {
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .header-portfolio-pnl.pnl-down {
+      color: #fb7185;
+      border-color: rgba(244, 63, 94, 0.4);
+      background: rgba(244, 63, 94, 0.12);
+    }
+
+    .header-portfolio-pnl.pnl-flat {
+      color: var(--text-muted);
+    }
+
+    .pnl-up {
+      color: #34d399;
+    }
+
+    .pnl-down {
+      color: #fb7185;
+    }
+
+    .pnl-flat {
+      color: var(--text-muted);
+    }
   </style>
 </head>
 <body>
@@ -2856,6 +2931,16 @@
           <span id="hud-aeron-ring-status" class="hud-chip-val mono-num highlight-cyan" style="font-size: 0.82rem;">ZERO LAG &rarr;</span>
         </button>
       </div>
+
+      <!-- Portfolio P&L Page Link -->
+      <a id="btn-portfolio-page" class="btn-portfolio-pill" href="./portfolio" title="Open Portfolio P&L & Tax Visualizer">
+        <svg class="portfolio-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+        </svg>
+        <span>P&amp;L</span>
+        <span id="header-portfolio-pnl" class="header-portfolio-pnl pnl-flat mono-num">--</span>
+      </a>
 
       <!-- Alerts Drawer Trigger Button -->
       <button id="btn-alerts-drawer" class="btn-alerts-bell" type="button" title="Open Rule-Based Alerts & Telegram Drawer" onclick="toggleAlertsDrawer()">
@@ -3622,7 +3707,12 @@
       telegramConfig: { configured: false, enabled: false, chatId: '' },
       alertsDrawerOpen: false,
       activeAlertTab: 'create',
-      editingAlertId: null
+      editingAlertId: null,
+      // Portfolio Header P&L State
+      portfolio: {
+        lots: []
+      },
+      lastStatusRefreshMs: 0
     };
 
     // --- DOM Elements ---
@@ -3701,7 +3791,9 @@
       btnSaveTelegram: document.getElementById('btn-save-telegram'),
       btnTestTelegram: document.getElementById('btn-test-telegram'),
       telegramTestResult: document.getElementById('telegram-test-result'),
-      tabTgDot: document.getElementById('tab-tg-dot')
+      tabTgDot: document.getElementById('tab-tg-dot'),
+      // Portfolio Header P&L DOM Element
+      headerPortfolioPnl: document.getElementById('header-portfolio-pnl')
     };
 
     // --- Currency & Timezone Utility Functions ---
@@ -3869,6 +3961,7 @@
       if (state.useCanvasFallback) {
         renderFallbackCanvas();
       }
+      renderHeaderPortfolioPnl();
       const activeCurr = getActiveCurrency(state.activeSymbol);
       showToast(`Currency: ${state.currencyMode.toUpperCase()} (${activeCurr})`, 'info');
     }
@@ -4467,6 +4560,7 @@
           state.previousCloses.set(symbol, Number(data.previousClose));
           const quote = state.quotes.get(symbol);
           if (quote) renderRow(quote);
+          renderHeaderPortfolioPnl();
         }
 
         const rawPts = data.points || [];
@@ -4749,6 +4843,14 @@
           dom.alertCurrentPrice.textContent = formatCurrency(quote.price, symbol);
         }
       }
+      renderHeaderPortfolioPnl();
+      if (tick.price != null && Number.isFinite(Number(tick.price)) && Number(tick.price) > 0 && !state.previousCloses.has(symbol)) {
+        const nowMs = Date.now();
+        if (nowMs - state.lastStatusRefreshMs >= 5000) {
+          state.lastStatusRefreshMs = nowMs;
+          loadSymbolStatuses();
+        }
+      }
     }
 
     function renderRow(q, oldPrice) {
@@ -4902,6 +5004,7 @@
       if (state.statsModalOpen) {
         renderStatsModal();
       }
+      renderHeaderPortfolioPnl();
     }
 
     function updateWatchlistBadges() {
@@ -4974,6 +5077,7 @@
 
     // --- Dynamic Symbols API (Watchlist Add / Remove) ---
     async function loadSymbolStatuses() {
+      state.lastStatusRefreshMs = Date.now();
       try {
         const res = await fetch('./api/symbols/status');
         if (!res.ok) return;
@@ -4993,6 +5097,7 @@
         if (state.activeSymbol) {
           renderActiveSymbolHero(state.quotes.get(state.activeSymbol) || { symbol: state.activeSymbol });
         }
+        renderHeaderPortfolioPnl();
       } catch (e) {
         console.warn('Could not fetch symbol statuses', e);
       }
@@ -5249,17 +5354,19 @@
 
     function switchAlertTab(tabName) {
       state.activeAlertTab = tabName;
-      document.querySelectorAll('.drawer-tab').forEach(b => {
+      if (!dom.alertsDrawer) return;
+      dom.alertsDrawer.querySelectorAll('.drawer-tab').forEach(b => {
         b.classList.toggle('active', b.getAttribute('data-tab') === tabName);
       });
-      document.querySelectorAll('.drawer-pane').forEach(p => {
+      dom.alertsDrawer.querySelectorAll('.drawer-pane').forEach(p => {
         p.classList.toggle('active', p.id === `pane-alert-${tabName}`);
       });
     }
 
-    // Close on Escape key
+    // Close open slide-over drawers on Escape key
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && state.alertsDrawerOpen) {
+      if (e.key !== 'Escape') return;
+      if (state.alertsDrawerOpen) {
         closeAlertsDrawer();
       }
     });
@@ -5874,6 +5981,7 @@
         const data = await res.json();
         if (data && data.rates) {
           state.fxRates = data;
+          renderHeaderPortfolioPnl();
         }
       } catch (e) {
         console.warn('Could not fetch FX rates:', e);
@@ -6251,6 +6359,100 @@
       }
     });
 
+    // =========================================================
+    // HEADER PORTFOLIO P&L LIVE CALCULATION
+    // =========================================================
+    function formatSignedCurrencyInCode(val, currCode) {
+      if (val == null || !Number.isFinite(Number(val))) return '--';
+      const num = Number(val);
+      const curr = currCode || state.userLocalCurrency || 'USD';
+      const symbolChar = CURRENCY_SYMBOLS[curr] || (curr + ' ');
+      const sign = num > 0 ? '+' : (num < 0 ? '-' : '');
+      return sign + symbolChar + ' ' + Math.abs(num).toLocaleString(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatSignedPercent(pct) {
+      if (pct == null || !Number.isFinite(Number(pct))) return '--';
+      const num = Number(pct);
+      const sign = num > 0 ? '+' : '';
+      return `${sign}${num.toFixed(2)}%`;
+    }
+
+    function getPnlColorClass(val) {
+      if (val == null || !Number.isFinite(Number(val))) return 'pnl-flat';
+      if (val > 0.0001) return 'pnl-up';
+      if (val < -0.0001) return 'pnl-down';
+      return 'pnl-flat';
+    }
+
+    async function loadPortfolio() {
+      try {
+        const resp = await fetch('./api/portfolio');
+        if (!resp.ok) return;
+        const data = await resp.json();
+        state.portfolio.lots = Array.isArray(data.lots) ? data.lots : [];
+        renderHeaderPortfolioPnl();
+      } catch (err) {
+        console.warn('Could not load portfolio:', err);
+      }
+    }
+
+    function renderHeaderPortfolioPnl() {
+      if (!dom.headerPortfolioPnl) return;
+      const lots = Array.isArray(state.portfolio.lots) ? state.portfolio.lots : [];
+
+      const nativeCurrencies = new Set();
+      lots.forEach(l => {
+        if (l && l.symbol) nativeCurrencies.add(getNativeCurrency(l.symbol.toUpperCase()));
+      });
+
+      let summaryCurrency = state.userLocalCurrency;
+      if (state.currencyMode !== 'local' && nativeCurrencies.size === 1) {
+        summaryCurrency = Array.from(nativeCurrencies)[0];
+      }
+
+      let liveInvestedSummary = 0;
+      let totalCurrentSummary = 0;
+      let hasAnyLive = false;
+      let hasOpenLots = false;
+
+      lots.forEach(lot => {
+        if (!lot || !lot.symbol) return;
+        const sym = lot.symbol.toUpperCase();
+        const qty = Number(lot.quantity);
+        const buyPrice = Number(lot.buyPrice);
+        if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(buyPrice) || buyPrice <= 0) return;
+
+        hasOpenLots = true;
+        const nativeCurr = getNativeCurrency(sym);
+        const fxToSummary = getFxRate(nativeCurr, summaryCurrency);
+        const quote = state.quotes.get(sym);
+        const hasLive = quote != null && quote.price != null && Number.isFinite(Number(quote.price)) && Number(quote.price) > 0;
+        if (hasLive) {
+          const livePriceNative = Number(quote.price);
+          hasAnyLive = true;
+          liveInvestedSummary += (qty * buyPrice) * fxToSummary;
+          totalCurrentSummary += (qty * livePriceNative) * fxToSummary;
+        }
+      });
+
+      if (!hasOpenLots || !hasAnyLive) {
+        dom.headerPortfolioPnl.textContent = '--';
+        dom.headerPortfolioPnl.className = 'header-portfolio-pnl pnl-flat mono-num';
+        return;
+      }
+
+      const totalUnrealizedPnl = totalCurrentSummary - liveInvestedSummary;
+      const totalUnrealizedPct = liveInvestedSummary > 0 ? (totalUnrealizedPnl / liveInvestedSummary) * 100 : null;
+      const pnlText = formatSignedCurrencyInCode(totalUnrealizedPnl, summaryCurrency);
+      const pctText = totalUnrealizedPct != null ? ` (${formatSignedPercent(totalUnrealizedPct)})` : '';
+      dom.headerPortfolioPnl.textContent = `${pnlText}${pctText}`;
+      dom.headerPortfolioPnl.className = `header-portfolio-pnl ${getPnlColorClass(totalUnrealizedPnl)} mono-num`;
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       initChart();
       updateToggleBadges();
@@ -6263,6 +6465,7 @@
       loadFxRates();
       loadSymbols();
       loadAlerts();
+      loadPortfolio();
       connectSse();
       fetchAeronTelemetry();
     });
