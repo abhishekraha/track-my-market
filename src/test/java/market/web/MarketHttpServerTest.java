@@ -4,6 +4,8 @@ import market.alert.AlertController;
 import market.alert.AlertRepository;
 import market.alert.AlertRuleEngine;
 import market.bus.aeron.AeronTelemetryCollector;
+import market.portfolio.PortfolioController;
+import market.portfolio.PortfolioRepository;
 import market.provider.yahoo.YahooFinanceProvider;
 import market.sbe.MarketTickEncoder;
 import market.sbe.MessageHeaderEncoder;
@@ -36,6 +38,8 @@ class MarketHttpServerTest {
     private AlertRepository alertRepository;
     private AlertRuleEngine alertEngine;
     private AlertController alertController;
+    private PortfolioRepository portfolioRepository;
+    private PortfolioController portfolioController;
     private HttpClient client;
 
     @BeforeEach
@@ -50,6 +54,10 @@ class MarketHttpServerTest {
         alertEngine = new AlertRuleEngine(alertRepository);
         alertController = new AlertController(alertRepository, alertEngine, null, provider);
 
+        java.nio.file.Path tempPortfolioPath = java.nio.file.Files.createTempFile("portfolio-test-", ".json");
+        portfolioRepository = new PortfolioRepository(tempPortfolioPath, provider);
+        portfolioController = new PortfolioController(portfolioRepository);
+
         server = new MarketHttpServer(
             "127.0.0.1",
             0,
@@ -57,7 +65,8 @@ class MarketHttpServerTest {
             broadcaster,
             controller,
             new AeronTelemetryCollector(),
-            alertController
+            alertController,
+            portfolioController
         );
         server.start();
 
@@ -73,6 +82,9 @@ class MarketHttpServerTest {
         }
         if (alertRepository != null) {
             alertRepository.close();
+        }
+        if (portfolioRepository != null) {
+            portfolioRepository.close();
         }
     }
 
@@ -462,5 +474,183 @@ class MarketHttpServerTest {
         HttpResponse<String> delResp = client.send(delReq, HttpResponse.BodyHandlers.ofString());
         assertThat(delResp.statusCode()).isEqualTo(200);
         assertThat(delResp.body()).contains("\"success\":true");
+    }
+
+    @Test
+    @DisplayName("Should serve Portfolio CRUD, sell, realized delete, and validation/error responses under context path")
+    void shouldServePortfolioEndpoints() throws Exception {
+        // 1. GET /api/portfolio initially returns empty lots and realizedTrades
+        HttpRequest getReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio"))
+            .GET()
+            .build();
+        HttpResponse<String> getResp = client.send(getReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(getResp.statusCode()).isEqualTo(200);
+        assertThat(getResp.headers().firstValue("Content-Type")).hasValueSatisfying(ct -> assertThat(ct).contains("application/json"));
+        assertThat(getResp.body()).contains("\"lots\":[]");
+        assertThat(getResp.body()).contains("\"realizedTrades\":[]");
+
+        // 2. POST /api/portfolio/lots/create creates a new holding lot
+        String createLotJson = """
+            {
+                "symbol": "TCS.NS",
+                "quantity": 10,
+                "buyPrice": 3500.0,
+                "buyDate": "2026-12-01",
+                "notes": "Long term core"
+            }
+            """;
+        HttpRequest createReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/lots/create"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(createLotJson))
+            .build();
+        HttpResponse<String> createResp = client.send(createReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(createResp.statusCode()).isEqualTo(200);
+        assertThat(createResp.body()).contains("\"success\":true");
+        assertThat(createResp.body()).contains("\"symbol\":\"TCS.NS\"");
+        assertThat(createResp.body()).contains("\"buyPrice\":3500.0000");
+
+        String createBody = createResp.body();
+        int lotIdIdx = createBody.indexOf("\"id\":\"") + 6;
+        int lotIdEnd = createBody.indexOf("\"", lotIdIdx);
+        String lotId = createBody.substring(lotIdIdx, lotIdEnd);
+
+        // 3. POST /api/portfolio/lots/update updates the lot
+        String updateLotJson = """
+            {
+                "id": "%s",
+                "quantity": 12,
+                "buyPrice": 3450.0,
+                "notes": "Averaged down"
+            }
+            """.formatted(lotId);
+        HttpRequest updateReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/lots/update"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(updateLotJson))
+            .build();
+        HttpResponse<String> updateResp = client.send(updateReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(updateResp.statusCode()).isEqualTo(200);
+        assertThat(updateResp.body()).contains("\"success\":true");
+        assertThat(updateResp.body()).contains("\"quantity\":12.0000");
+        assertThat(updateResp.body()).contains("\"buyPrice\":3450.0000");
+
+        // 4. POST /api/portfolio/lots/sell partially sells the lot and records realized trade
+        String sellLotJson = """
+            {
+                "id": "%s",
+                "quantity": 4,
+                "sellPrice": 3700.0,
+                "sellDate": "2026-12-09"
+            }
+            """.formatted(lotId);
+        HttpRequest sellReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/lots/sell"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(sellLotJson))
+            .build();
+        HttpResponse<String> sellResp = client.send(sellReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(sellResp.statusCode()).isEqualTo(200);
+        assertThat(sellResp.body()).contains("\"success\":true");
+        assertThat(sellResp.body()).contains("\"realizedTrade\":");
+        assertThat(sellResp.body()).contains("\"remainingLot\":");
+        assertThat(sellResp.body()).contains("\"quantity\":8.0000");
+
+        String sellBody = sellResp.body();
+        int rtKeyIdx = sellBody.indexOf("\"realizedTrade\":");
+        int rtIdIdx = sellBody.indexOf("\"id\":\"", rtKeyIdx) + 6;
+        int rtIdEnd = sellBody.indexOf("\"", rtIdIdx);
+        String realizedId = sellBody.substring(rtIdIdx, rtIdEnd);
+
+        // 5. POST /api/portfolio/lots/delete removes the remaining lot
+        HttpRequest delLotReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/lots/delete"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("{\"id\":\"" + lotId + "\"}"))
+            .build();
+        HttpResponse<String> delLotResp = client.send(delLotReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(delLotResp.statusCode()).isEqualTo(200);
+        assertThat(delLotResp.body()).contains("\"success\":true");
+        assertThat(delLotResp.body()).contains("\"deletedId\":\"" + lotId + "\"");
+
+        // 6. POST /api/portfolio/realized/delete removes the realized trade
+        HttpRequest delRealizedReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/realized/delete"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("{\"id\":\"" + realizedId + "\"}"))
+            .build();
+        HttpResponse<String> delRealizedResp = client.send(delRealizedReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(delRealizedResp.statusCode()).isEqualTo(200);
+        assertThat(delRealizedResp.body()).contains("\"success\":true");
+        assertThat(delRealizedResp.body()).contains("\"deletedId\":\"" + realizedId + "\"");
+
+        // 7. DELETE method is also accepted for /lots/delete and /realized/delete
+        HttpRequest deleteMethodLotReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/lots/delete"))
+            .header("Content-Type", "application/json")
+            .method("DELETE", HttpRequest.BodyPublishers.ofString("{\"id\":\"non-existent\"}"))
+            .build();
+        HttpResponse<String> deleteMethodLotResp = client.send(deleteMethodLotReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(deleteMethodLotResp.statusCode()).isEqualTo(200);
+        assertThat(deleteMethodLotResp.body()).contains("\"success\":false");
+
+        HttpRequest deleteMethodRealizedReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/realized/delete"))
+            .header("Content-Type", "application/json")
+            .method("DELETE", HttpRequest.BodyPublishers.ofString("{\"id\":\"non-existent\"}"))
+            .build();
+        HttpResponse<String> deleteMethodRealizedResp = client.send(deleteMethodRealizedReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(deleteMethodRealizedResp.statusCode()).isEqualTo(200);
+        assertThat(deleteMethodRealizedResp.body()).contains("\"success\":false");
+
+        // 8. 400 on invalid buyPrice
+        HttpRequest badPriceReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/lots/create"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("{\"symbol\":\"TCS.NS\",\"buyPrice\":-50}"))
+            .build();
+        HttpResponse<String> badPriceResp = client.send(badPriceReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(badPriceResp.statusCode()).isEqualTo(400);
+        assertThat(badPriceResp.body()).contains("\"error\":");
+
+        // 9. 405 on GET /api/portfolio/lots/create
+        HttpRequest wrongMethodReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/lots/create"))
+            .GET()
+            .build();
+        HttpResponse<String> wrongMethodResp = client.send(wrongMethodReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(wrongMethodResp.statusCode()).isEqualTo(405);
+
+        // 10. 404 on unknown sub-path under /api/portfolio
+        HttpRequest unknownReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/unknown"))
+            .GET()
+            .build();
+        HttpResponse<String> unknownResp = client.send(unknownReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(unknownResp.statusCode()).isEqualTo(404);
+
+        // 11. 503 when PortfolioController is null
+        MarketHttpServer noPortfolioServer = new MarketHttpServer(
+            "127.0.0.1",
+            0,
+            "/market",
+            broadcaster,
+            controller,
+            new AeronTelemetryCollector(),
+            alertController
+        );
+        noPortfolioServer.start();
+        try {
+            HttpRequest unavailableReq = HttpRequest.newBuilder()
+                .uri(URI.create("http://127.0.0.1:" + noPortfolioServer.getPort() + "/market/api/portfolio"))
+                .GET()
+                .build();
+            HttpResponse<String> unavailableResp = client.send(unavailableReq, HttpResponse.BodyHandlers.ofString());
+            assertThat(unavailableResp.statusCode()).isEqualTo(503);
+            assertThat(unavailableResp.body()).contains("\"error\":");
+        } finally {
+            noPortfolioServer.stop();
+        }
     }
 }
