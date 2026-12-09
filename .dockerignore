@@ -1,0 +1,9 @@
+.git/
+.gradle/
+.idea/
+build/
+data/
+docs/
+superpowers/
+*.log
+*.zip
