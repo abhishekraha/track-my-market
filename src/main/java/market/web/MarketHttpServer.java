@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpServer;
 import market.alert.AlertController;
 import market.bus.aeron.AeronTelemetryCollector;
 import market.portfolio.PortfolioController;
+import market.portfolio.tax.TaxController;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -44,6 +45,7 @@ public class MarketHttpServer {
     private final AeronTelemetryCollector telemetryCollector;
     private final AlertController alertController;
     private final PortfolioController portfolioController;
+    private final TaxController taxController;
 
     public MarketHttpServer(
         String bindHost,
@@ -93,6 +95,7 @@ public class MarketHttpServer {
         this.telemetryCollector = (telemetryCollector != null) ? telemetryCollector : new AeronTelemetryCollector();
         this.alertController = alertController;
         this.portfolioController = portfolioController;
+        this.taxController = (portfolioController != null) ? new TaxController(portfolioController.getRepository()) : null;
         this.contextPath = normalizeContextPath(contextPath);
 
         this.server = HttpServer.create(new InetSocketAddress(bindHost, port), 0);
@@ -494,6 +497,14 @@ public class MarketHttpServer {
                 case "/lots/create" -> dispatchJsonBody(exchange, method, false, portfolioController::handleCreateLotJson);
                 case "/lots/update" -> dispatchJsonBody(exchange, method, false, portfolioController::handleUpdateLotJson);
                 case "/lots/delete" -> dispatchJsonBody(exchange, method, true, portfolioController::handleDeleteLotJson);
+                case "/tax/countries" -> {
+                    if (!"GET".equals(method)) {
+                        sendMethodNotAllowed(exchange);
+                        return;
+                    }
+                    sendJson(exchange, 200, taxController.handleGetCountriesJson());
+                }
+                case "/tax/estimate" -> dispatchJsonBody(exchange, method, false, taxController::handleEstimateTaxJson);
                 default -> sendError(exchange, 404, "Not Found");
             }
         } catch (IllegalArgumentException e) {
@@ -538,10 +549,7 @@ public class MarketHttpServer {
     }
 
     private static String escapeJson(String s) {
-        if (s == null) {
-            return "";
-        }
-        return s.replace("\\", "\\\\").replace("\"", "\\\"");
+        return market.alert.AlertJsonCodec.escapeJson(s);
     }
 
     public void start() {

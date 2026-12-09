@@ -109,6 +109,10 @@ class MarketHttpServerTest {
         assertThat(rootResp.body()).contains("btn-portfolio-drawer");
         assertThat(rootResp.body()).contains("portfolio-drawer");
         assertThat(rootResp.body()).contains("./api/portfolio");
+        assertThat(rootResp.body()).contains("pf-tax-panel");
+        assertThat(rootResp.body()).contains("pf-tax-country-select");
+        assertThat(rootResp.body()).contains("./api/portfolio/tax/countries");
+        assertThat(rootResp.body()).contains("./api/portfolio/tax/estimate");
 
         HttpRequest indexReq = HttpRequest.newBuilder()
             .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/index.html"))
@@ -607,5 +611,52 @@ class MarketHttpServerTest {
         } finally {
             noPortfolioServer.stop();
         }
+    }
+
+    @Test
+    @DisplayName("Should serve /api/portfolio/tax/countries and /api/portfolio/tax/estimate endpoints")
+    void shouldServePortfolioTaxEndpoints() throws Exception {
+        HttpRequest countriesReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/tax/countries"))
+            .GET()
+            .build();
+        HttpResponse<String> countriesResp = client.send(countriesReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(countriesResp.statusCode()).isEqualTo(200);
+        assertThat(countriesResp.body()).contains("\"countryCode\":\"IN\"", "\"countryCode\":\"US\"");
+
+        // Create two lots (one long-term, one short-term) for RELIANCE.NS
+        HttpRequest ltReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/lots/create"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("{\"symbol\":\"RELIANCE.NS\",\"quantity\":10,\"buyPrice\":1000,\"buyDate\":\"2024-01-01\"}"))
+            .build();
+        assertThat(client.send(ltReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        HttpRequest stReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/lots/create"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("{\"symbol\":\"RELIANCE.NS\",\"quantity\":5,\"buyPrice\":1200,\"buyDate\":\"2026-06-01\"}"))
+            .build();
+        assertThat(client.send(stReq, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(200);
+
+        HttpRequest estReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/tax/estimate"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("{\"countryCode\":\"IN\",\"symbol\":\"RELIANCE.NS\",\"sellPrice\":1500,\"sellDate\":\"2026-12-09\",\"applyExemption\":true,\"includeCess\":true}"))
+            .build();
+        HttpResponse<String> estResp = client.send(estReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(estResp.statusCode()).isEqualTo(200);
+        assertThat(estResp.body())
+            .contains("\"success\":true", "\"shortTermQuantity\":5.0", "\"longTermQuantity\":10.0", "\"shortTermTotalTax\":312.0");
+
+        // Unsupported country US returns 400 with helpful error message
+        HttpRequest usReq = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/tax/estimate"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("{\"countryCode\":\"US\",\"symbol\":\"RELIANCE.NS\",\"sellPrice\":1500}"))
+            .build();
+        HttpResponse<String> usResp = client.send(usReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(usResp.statusCode()).isEqualTo(400);
+        assertThat(usResp.body()).contains("not yet implemented");
     }
 }

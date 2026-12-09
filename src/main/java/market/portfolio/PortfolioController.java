@@ -116,7 +116,7 @@ public class PortfolioController {
         return "{\"success\":" + deleted + ",\"deletedId\":\"" + AlertJsonCodec.escapeJson(id) + "\"}";
     }
 
-    private static Map<String, Object> parseBody(String bodyJson) {
+    public static Map<String, Object> parseBody(String bodyJson) {
         if (bodyJson == null || bodyJson.isBlank()) {
             throw new IllegalArgumentException("Request body must not be empty");
         }
@@ -135,7 +135,7 @@ public class PortfolioController {
         return id.trim();
     }
 
-    private static String requireString(Map<String, Object> map, String key, String missingMessage) {
+    public static String requireString(Map<String, Object> map, String key, String missingMessage) {
         Object val = map.get(key);
         if (val == null) {
             throw new IllegalArgumentException(missingMessage);
@@ -146,7 +146,7 @@ public class PortfolioController {
         return s;
     }
 
-    private static String parseOptionalString(Map<String, Object> map, String key, String defaultValue) {
+    public static String parseOptionalString(Map<String, Object> map, String key, String defaultValue) {
         Object val = map.get(key);
         if (val == null) {
             return defaultValue;
@@ -157,7 +157,7 @@ public class PortfolioController {
         return s;
     }
 
-    private static String validateSymbol(String rawSymbol) {
+    public static String validateSymbol(String rawSymbol) {
         if (rawSymbol == null || rawSymbol.isBlank()) {
             throw new IllegalArgumentException("Missing required parameter: symbol");
         }
@@ -168,7 +168,7 @@ public class PortfolioController {
         return symbol;
     }
 
-    private static double parseRequiredPositiveDouble(Map<String, Object> map, String key, String fieldName) {
+    public static double parseRequiredPositiveDouble(Map<String, Object> map, String key, String fieldName) {
         Object val = map.get(key);
         if (val == null || (val instanceof String s && s.isBlank())) {
             throw new IllegalArgumentException("Missing required parameter: " + key);
@@ -176,7 +176,7 @@ public class PortfolioController {
         return parsePositiveDoubleValue(val, fieldName);
     }
 
-    private static double parseOptionalPositiveDouble(
+    public static double parseOptionalPositiveDouble(
         Map<String, Object> map,
         String key,
         double defaultValue,
@@ -217,7 +217,7 @@ public class PortfolioController {
         return parsed;
     }
 
-    private static String parseOptionalIsoDate(Map<String, Object> map, String key, String defaultDate) {
+    public static String parseOptionalIsoDate(Map<String, Object> map, String key, String defaultDate) {
         Object val = map.get(key);
         if (val == null) {
             return defaultDate;

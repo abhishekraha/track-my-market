@@ -3132,6 +3132,281 @@
       color: var(--accent-blue);
       white-space: nowrap;
     }
+
+    /* Visualize Sell & Country Tax Estimator Styles */
+    .portfolio-stock-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.45rem;
+    }
+
+    .btn-visualize-sell {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--accent-blue);
+      border-radius: 0.35rem;
+      padding: 0.32rem 0.68rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      transition: all 0.15s ease;
+    }
+
+    .btn-visualize-sell:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.22);
+      color: #f8fafc;
+    }
+
+    .btn-rule-btn.visualize {
+      border-color: rgba(56, 189, 248, 0.42);
+      color: var(--accent-blue);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .btn-rule-btn.visualize:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent-blue);
+      color: #f8fafc;
+    }
+
+    .pf-tax-panel {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      border-radius: 0.55rem;
+      padding: 0.9rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .pf-tax-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding-bottom: 0.55rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .pf-tax-target-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 0.12rem;
+      min-width: 0;
+    }
+
+    .pf-tax-kicker {
+      font-size: 0.62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-blue);
+    }
+
+    .pf-tax-target-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .pf-tax-banner {
+      border-radius: 0.4rem;
+      padding: 0.55rem 0.7rem;
+      font-size: 0.73rem;
+      line-height: 1.4;
+      font-weight: 500;
+    }
+
+    .pf-tax-banner.warning {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fbbf24;
+    }
+
+    .pf-tax-banner.error {
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.5);
+      color: #fda4af;
+    }
+
+    .pf-tax-rules-summary {
+      font-size: 0.71rem;
+      color: var(--text-muted);
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.38rem;
+      padding: 0.45rem 0.65rem;
+      line-height: 1.4;
+    }
+
+    .pf-tax-checkbox-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      align-items: center;
+    }
+
+    .pf-tax-results {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      padding-top: 0.25rem;
+    }
+
+    .pf-tax-results.is-disabled {
+      opacity: 0.55;
+    }
+
+    .pf-tax-cards-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+    }
+
+    @media (max-width: 520px) {
+      .pf-tax-cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .pf-tax-term-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-medium);
+      border-radius: 0.45rem;
+      padding: 0.65rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.34rem;
+    }
+
+    .pf-tax-term-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 0.28rem;
+      margin-bottom: 0.12rem;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .pf-tax-term-header.stcg {
+      color: #fbbf24;
+    }
+
+    .pf-tax-term-header.ltcg {
+      color: #34d399;
+    }
+
+    .pf-tax-kv-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.4rem;
+      font-size: 0.71rem;
+    }
+
+    .pf-tax-kv-lbl {
+      color: var(--text-dim);
+    }
+
+    .pf-tax-kv-val {
+      color: var(--text-main);
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .pf-tax-kv-row.total-row {
+      margin-top: 0.18rem;
+      padding-top: 0.3rem;
+      border-top: 1px dashed var(--border-medium);
+      font-size: 0.74rem;
+    }
+
+    .pf-tax-summary-bar {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+      background: rgba(2, 6, 23, 0.7);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 0.45rem;
+      padding: 0.6rem 0.75rem;
+    }
+
+    .pf-tax-summary-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+      min-width: 0;
+    }
+
+    .pf-tax-lots-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.38rem;
+    }
+
+    .pf-tax-lot-item {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.38rem;
+      padding: 0.45rem 0.65rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.28rem;
+      font-size: 0.7rem;
+    }
+
+    .pf-tax-lot-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+    }
+
+    .pf-tax-lot-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .pf-term-badge {
+      font-size: 0.6rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      padding: 0.1rem 0.42rem;
+      border-radius: 9999px;
+      letter-spacing: 0.04em;
+    }
+
+    .pf-term-badge.stcg {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fbbf24;
+    }
+
+    .pf-term-badge.ltcg {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #34d399;
+    }
   </style>
 </head>
 <body>
@@ -3940,6 +4215,144 @@
           </button>
         </div>
 
+        <!-- Visualize Sell & Modular Country Tax Estimator Panel -->
+        <div id="pf-tax-panel" class="pf-tax-panel" style="display: none;">
+          <div class="pf-tax-panel-header">
+            <div class="pf-tax-target-wrap">
+              <span class="pf-tax-kicker">Visualize Sell &bull; Capital Gains Estimator</span>
+              <span id="pf-tax-target-label" class="pf-tax-target-title">--</span>
+            </div>
+            <button type="button" id="btn-pf-tax-close" class="btn-rule-btn" style="flex: 0 0 auto; padding: 0.25rem 0.6rem;" onclick="closeTaxEstimatorPanel()">Close</button>
+          </div>
+
+          <div class="cyber-form-group">
+            <label class="cyber-label" for="pf-tax-country-select">Country of Tax Domicile</label>
+            <select id="pf-tax-country-select" class="cyber-select"></select>
+          </div>
+
+          <div id="pf-tax-domicile-banner" class="pf-tax-banner warning" style="display: none;"></div>
+          <div id="pf-tax-rules-summary" class="pf-tax-rules-summary">Loading tax rules...</div>
+
+          <div class="pf-form-grid">
+            <div class="cyber-form-group">
+              <label class="cyber-label" for="pf-tax-qty-input">Sell Quantity</label>
+              <input type="number" id="pf-tax-qty-input" class="cyber-input mono-num" step="any" min="0" placeholder="0">
+            </div>
+            <div class="cyber-form-group">
+              <label class="cyber-label" for="pf-tax-date-input">Sell Date</label>
+              <input type="date" id="pf-tax-date-input" class="cyber-input mono-num">
+            </div>
+          </div>
+
+          <div class="cyber-form-group">
+            <label class="cyber-label" for="pf-tax-price-input">Sell Price (Native Currency)</label>
+            <div class="cyber-input-wrap">
+              <span id="pf-tax-price-currency-badge" class="pf-currency-tag">INR</span>
+              <input type="number" id="pf-tax-price-input" class="cyber-input mono-num" step="any" min="0" placeholder="0.00">
+              <button type="button" id="btn-pf-tax-use-live" class="btn-cyber-ghost" onclick="useLivePriceForTaxEstimator()" title="Use current live market price">USE LIVE</button>
+            </div>
+          </div>
+
+          <div class="pf-tax-checkbox-row">
+            <label id="pf-tax-exemption-wrap" class="cyber-checkbox-label">
+              <input type="checkbox" id="pf-tax-exemption-chk" checked>
+              <span id="pf-tax-exemption-label">Apply ₹1,25,000 LTCG Exemption</span>
+            </label>
+            <label id="pf-tax-cess-wrap" class="cyber-checkbox-label">
+              <input type="checkbox" id="pf-tax-cess-chk" checked>
+              <span id="pf-tax-cess-label">Include 4% Cess</span>
+            </label>
+          </div>
+
+          <button type="button" id="btn-pf-tax-calc" class="btn-neon-action" style="padding: 0.55rem 1rem; font-size: 0.78rem;" onclick="runTaxEstimate()">
+            Calculate Tax
+          </button>
+
+          <div id="pf-tax-results" class="pf-tax-results">
+            <div class="pf-tax-cards-grid">
+              <div class="pf-tax-term-card">
+                <div class="pf-tax-term-header stcg">
+                  <span>Short-Term (STCG)</span>
+                </div>
+                <div class="pf-tax-kv-row">
+                  <span class="pf-tax-kv-lbl">Quantity</span>
+                  <span id="pf-tax-stcg-qty" class="pf-tax-kv-val mono-num">--</span>
+                </div>
+                <div class="pf-tax-kv-row">
+                  <span class="pf-tax-kv-lbl">ST Amount</span>
+                  <span id="pf-tax-stcg-amount" class="pf-tax-kv-val mono-num">--</span>
+                </div>
+                <div class="pf-tax-kv-row">
+                  <span class="pf-tax-kv-lbl">STCG Gain/Loss</span>
+                  <span id="pf-tax-stcg-gain" class="pf-tax-kv-val mono-num">--</span>
+                </div>
+                <div class="pf-tax-kv-row">
+                  <span class="pf-tax-kv-lbl">Base + Cess</span>
+                  <span id="pf-tax-stcg-base-cess" class="pf-tax-kv-val mono-num">--</span>
+                </div>
+                <div class="pf-tax-kv-row total-row">
+                  <span class="pf-tax-kv-lbl" style="font-weight: 700; color: var(--text-main);">STCG Tax Charged</span>
+                  <span id="pf-tax-stcg-total-tax" class="pf-tax-kv-val mono-num" style="color: #fbbf24; font-weight: 800;">--</span>
+                </div>
+              </div>
+
+              <div class="pf-tax-term-card">
+                <div class="pf-tax-term-header ltcg">
+                  <span>Long-Term (LTCG)</span>
+                </div>
+                <div class="pf-tax-kv-row">
+                  <span class="pf-tax-kv-lbl">Quantity</span>
+                  <span id="pf-tax-ltcg-qty" class="pf-tax-kv-val mono-num">--</span>
+                </div>
+                <div class="pf-tax-kv-row">
+                  <span class="pf-tax-kv-lbl">LT Amount</span>
+                  <span id="pf-tax-ltcg-amount" class="pf-tax-kv-val mono-num">--</span>
+                </div>
+                <div class="pf-tax-kv-row">
+                  <span class="pf-tax-kv-lbl">LTCG Gain/Loss</span>
+                  <span id="pf-tax-ltcg-gain" class="pf-tax-kv-val mono-num">--</span>
+                </div>
+                <div class="pf-tax-kv-row">
+                  <span class="pf-tax-kv-lbl">Exemption Applied</span>
+                  <span id="pf-tax-ltcg-exemption" class="pf-tax-kv-val mono-num">--</span>
+                </div>
+                <div class="pf-tax-kv-row">
+                  <span class="pf-tax-kv-lbl">Taxable Gain</span>
+                  <span id="pf-tax-ltcg-taxable" class="pf-tax-kv-val mono-num">--</span>
+                </div>
+                <div class="pf-tax-kv-row total-row">
+                  <span class="pf-tax-kv-lbl" style="font-weight: 700; color: var(--text-main);">LTCG Tax Charged</span>
+                  <span id="pf-tax-ltcg-total-tax" class="pf-tax-kv-val mono-num" style="color: #34d399; font-weight: 800;">--</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pf-tax-summary-bar">
+              <div class="pf-tax-summary-cell">
+                <span class="pf-metric-lbl">Total Sale Amount</span>
+                <span id="pf-tax-total-sell" class="pf-metric-val mono-num">--</span>
+              </div>
+              <div class="pf-tax-summary-cell">
+                <span class="pf-metric-lbl">Total Gain/Loss</span>
+                <span id="pf-tax-total-gain" class="pf-metric-val mono-num">--</span>
+              </div>
+              <div class="pf-tax-summary-cell">
+                <span class="pf-metric-lbl">Total Estimated Tax</span>
+                <span id="pf-tax-total-tax" class="pf-metric-val mono-num" style="color: #fbbf24;">--</span>
+              </div>
+              <div class="pf-tax-summary-cell">
+                <span class="pf-metric-lbl">Net Proceeds After Tax</span>
+                <span id="pf-tax-net-proceeds" class="pf-metric-val mono-num" style="color: #38bdf8;">--</span>
+              </div>
+            </div>
+
+            <div style="font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim);">
+              Per-Lot Allocation Breakdown
+            </div>
+            <div id="pf-tax-lots-list" class="pf-tax-lots-list"></div>
+          </div>
+        </div>
+
         <div id="pf-holdings-list" class="rules-card-container">
           <!-- Rendered dynamically -->
         </div>
@@ -4112,7 +4525,18 @@
       portfolio: {
         lots: [],
         expandedSymbols: new Set(),
-        editingLotId: null
+        editingLotId: null,
+        tax: {
+          open: false,
+          symbol: null,
+          lotId: null,
+          countries: [],
+          countriesLoaded: false,
+          selectedCountryCode: 'IN',
+          lastEstimate: null,
+          debounceTimer: null,
+          requestSeq: 0
+        }
       },
       portfolioDrawerOpen: false,
       activePortfolioTab: 'holdings',
@@ -4220,7 +4644,41 @@
       pfPriceCurrencyBadge: document.getElementById('pf-price-currency-badge'),
       pfPriceInput: document.getElementById('pf-price-input'),
       pfNotesInput: document.getElementById('pf-notes-input'),
-      btnPfSubmit: document.getElementById('btn-pf-submit')
+      btnPfSubmit: document.getElementById('btn-pf-submit'),
+      // Portfolio Visualize Sell & Tax Estimator DOM Elements
+      pfTaxPanel: document.getElementById('pf-tax-panel'),
+      pfTaxTargetLabel: document.getElementById('pf-tax-target-label'),
+      pfTaxCountrySelect: document.getElementById('pf-tax-country-select'),
+      pfTaxDomicileBanner: document.getElementById('pf-tax-domicile-banner'),
+      pfTaxRulesSummary: document.getElementById('pf-tax-rules-summary'),
+      pfTaxQtyInput: document.getElementById('pf-tax-qty-input'),
+      pfTaxDateInput: document.getElementById('pf-tax-date-input'),
+      pfTaxPriceCurrencyBadge: document.getElementById('pf-tax-price-currency-badge'),
+      pfTaxPriceInput: document.getElementById('pf-tax-price-input'),
+      pfTaxExemptionWrap: document.getElementById('pf-tax-exemption-wrap'),
+      pfTaxExemptionChk: document.getElementById('pf-tax-exemption-chk'),
+      pfTaxExemptionLabel: document.getElementById('pf-tax-exemption-label'),
+      pfTaxCessWrap: document.getElementById('pf-tax-cess-wrap'),
+      pfTaxCessChk: document.getElementById('pf-tax-cess-chk'),
+      pfTaxCessLabel: document.getElementById('pf-tax-cess-label'),
+      btnPfTaxCalc: document.getElementById('btn-pf-tax-calc'),
+      pfTaxResults: document.getElementById('pf-tax-results'),
+      pfTaxStcgQty: document.getElementById('pf-tax-stcg-qty'),
+      pfTaxStcgAmount: document.getElementById('pf-tax-stcg-amount'),
+      pfTaxStcgGain: document.getElementById('pf-tax-stcg-gain'),
+      pfTaxStcgBaseCess: document.getElementById('pf-tax-stcg-base-cess'),
+      pfTaxStcgTotalTax: document.getElementById('pf-tax-stcg-total-tax'),
+      pfTaxLtcgQty: document.getElementById('pf-tax-ltcg-qty'),
+      pfTaxLtcgAmount: document.getElementById('pf-tax-ltcg-amount'),
+      pfTaxLtcgGain: document.getElementById('pf-tax-ltcg-gain'),
+      pfTaxLtcgExemption: document.getElementById('pf-tax-ltcg-exemption'),
+      pfTaxLtcgTaxable: document.getElementById('pf-tax-ltcg-taxable'),
+      pfTaxLtcgTotalTax: document.getElementById('pf-tax-ltcg-total-tax'),
+      pfTaxTotalSell: document.getElementById('pf-tax-total-sell'),
+      pfTaxTotalGain: document.getElementById('pf-tax-total-gain'),
+      pfTaxTotalTax: document.getElementById('pf-tax-total-tax'),
+      pfTaxNetProceeds: document.getElementById('pf-tax-net-proceeds'),
+      pfTaxLotsList: document.getElementById('pf-tax-lots-list')
     };
 
     // --- Currency & Timezone Utility Functions ---
@@ -7147,6 +7605,7 @@
                   </div>
                   ${safeNotes ? `<div class="lot-notes-text">${safeNotes}</div>` : ''}
                   <div class="lot-actions-row">
+                    <button type="button" class="btn-rule-btn visualize" data-pf-action="visualize-lot" data-symbol="${safeSym}" data-lot-id="${safeLotId}">Visualize Sell</button>
                     <button type="button" class="btn-rule-btn" data-pf-action="edit" data-lot-id="${safeLotId}">Edit</button>
                     <button type="button" class="btn-rule-btn delete" data-pf-action="delete-lot" data-lot-id="${safeLotId}" title="Delete lot">Delete</button>
                   </div>
@@ -7200,6 +7659,10 @@
                   ${group.dayPnlNative != null ? formatSymbolDisplayAmount(group.dayPnlNative, group.symbol, true) : '--'}
                 </span>
               </div>
+            </div>
+
+            <div class="portfolio-stock-actions">
+              <button type="button" class="btn-visualize-sell" data-pf-action="visualize-stock" data-symbol="${safeSym}">Visualize Sell</button>
             </div>
 
             ${lotsHtml}
@@ -7419,6 +7882,27 @@
           cancelPortfolioEdit();
         }
         await loadPortfolio();
+        if (state.portfolio.tax.open) {
+          if (state.portfolio.tax.lotId === id) {
+            closeTaxEstimatorPanel();
+          } else if (state.portfolio.tax.symbol) {
+            const remainingLots = (state.portfolio.lots || []).filter(
+              l => l && String(l.symbol || '').toUpperCase() === state.portfolio.tax.symbol
+            );
+            if (remainingLots.length === 0) {
+              closeTaxEstimatorPanel();
+            } else {
+              const totalRemainingQty = remainingLots.reduce((sum, l) => sum + (Number(l.quantity) || 0), 0);
+              if (dom.pfTaxQtyInput) {
+                const curQty = parseFloat(dom.pfTaxQtyInput.value);
+                if (!Number.isFinite(curQty) || curQty > totalRemainingQty) {
+                  dom.pfTaxQtyInput.value = String(totalRemainingQty);
+                }
+              }
+              runTaxEstimate();
+            }
+          }
+        }
         showToast('Holding lot deleted', 'info');
       } catch (err) {
         showToast(`Delete failed: ${escapeHtml(err.message || 'Unknown error')}`, 'error');
@@ -7433,12 +7917,450 @@
         const action = actionEl.getAttribute('data-pf-action');
         if (action === 'toggle-symbol') {
           togglePortfolioSymbolExpand(actionEl.getAttribute('data-symbol'));
+        } else if (action === 'visualize-stock') {
+          e.stopPropagation();
+          openTaxEstimator(actionEl.getAttribute('data-symbol'), null);
+        } else if (action === 'visualize-lot') {
+          e.stopPropagation();
+          openTaxEstimator(actionEl.getAttribute('data-symbol'), actionEl.getAttribute('data-lot-id'));
         } else if (action === 'edit') {
           startEditLot(actionEl.getAttribute('data-lot-id'));
         } else if (action === 'delete-lot') {
           deleteLot(actionEl.getAttribute('data-lot-id'));
         }
       });
+    }
+
+    // =========================================================
+    // VISUALIZE SELL & MODULAR COUNTRY TAX ESTIMATOR
+    // =========================================================
+    function getExpectedExchangeCountryCode(symbol) {
+      const sym = (symbol || '').trim().toUpperCase();
+      if (!sym) return null;
+      if (sym.endsWith('.NS') || sym.endsWith('.BO') || sym.endsWith('.IN')) return 'IN';
+      if (sym.endsWith('.SA')) return 'BR';
+      if (sym.endsWith('.SS') || sym.endsWith('.SZ')) return 'CN';
+      if (sym.endsWith('.L') || sym.endsWith('.LON')) return 'GB';
+      if (sym.endsWith('.TO') || sym.endsWith('.V')) return 'CA';
+      if (sym.endsWith('.T')) return 'JP';
+      if (sym.endsWith('.DE') || sym.endsWith('.F')) return 'DE';
+      if (sym.endsWith('.PA')) return 'FR';
+      if (sym.endsWith('.HK')) return 'HK';
+      if (sym.endsWith('.AX')) return 'AU';
+      if (sym.endsWith('.SW')) return 'CH';
+      if (sym.endsWith('.KS') || sym.endsWith('.KQ')) return 'KR';
+      if (sym.endsWith('.US') || sym.endsWith('.A') || sym.endsWith('.B')) return 'US';
+      if (!sym.includes('.') && !sym.includes('-')) return 'US';
+      return 'FOREIGN';
+    }
+
+    function getSelectedTaxCountry() {
+      const code = dom.pfTaxCountrySelect
+        ? dom.pfTaxCountrySelect.value
+        : state.portfolio.tax.selectedCountryCode;
+      return (state.portfolio.tax.countries || []).find(c => c.countryCode === code) || null;
+    }
+
+    async function loadTaxCountries() {
+      try {
+        const resp = await fetch('./api/portfolio/tax/countries');
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const countries = Array.isArray(data.countries) ? data.countries : [];
+        state.portfolio.tax.countries = countries;
+        state.portfolio.tax.countriesLoaded = true;
+
+        if (dom.pfTaxCountrySelect) {
+          const prevVal = dom.pfTaxCountrySelect.value || state.portfolio.tax.selectedCountryCode;
+          dom.pfTaxCountrySelect.innerHTML = '';
+          countries.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.countryCode;
+            opt.textContent = c.supported
+              ? `${c.countryName} (${c.countryCode})`
+              : `${c.countryName} (${c.countryCode} - Coming Soon)`;
+            dom.pfTaxCountrySelect.appendChild(opt);
+          });
+
+          const hasPrev = countries.some(c => c.countryCode === prevVal);
+          const inCountry = countries.find(c => c.countryCode === 'IN');
+          const firstSupported = countries.find(c => c.supported);
+          const defaultCode = hasPrev
+            ? prevVal
+            : (inCountry ? 'IN' : (firstSupported ? firstSupported.countryCode : (countries[0] ? countries[0].countryCode : 'IN')));
+          if (defaultCode) {
+            dom.pfTaxCountrySelect.value = defaultCode;
+            state.portfolio.tax.selectedCountryCode = defaultCode;
+          }
+        }
+        updateTaxCountryUi();
+      } catch (err) {
+        console.warn('Could not load tax countries:', err);
+      }
+    }
+
+    function showTaxDomicileBanner(message, variant = 'warning') {
+      if (!dom.pfTaxDomicileBanner) return;
+      if (!message) {
+        dom.pfTaxDomicileBanner.style.display = 'none';
+        dom.pfTaxDomicileBanner.textContent = '';
+        return;
+      }
+      dom.pfTaxDomicileBanner.className = `pf-tax-banner ${variant}`;
+      dom.pfTaxDomicileBanner.textContent = message;
+      dom.pfTaxDomicileBanner.style.display = 'block';
+    }
+
+    function clearTaxEstimateResults(disabled = false, emptyNote = '') {
+      const zeroFields = [
+        dom.pfTaxStcgQty, dom.pfTaxStcgAmount, dom.pfTaxStcgGain, dom.pfTaxStcgBaseCess, dom.pfTaxStcgTotalTax,
+        dom.pfTaxLtcgQty, dom.pfTaxLtcgAmount, dom.pfTaxLtcgGain, dom.pfTaxLtcgExemption, dom.pfTaxLtcgTaxable, dom.pfTaxLtcgTotalTax,
+        dom.pfTaxTotalSell, dom.pfTaxTotalGain, dom.pfTaxTotalTax, dom.pfTaxNetProceeds
+      ];
+      zeroFields.forEach(el => {
+        if (el) el.textContent = '--';
+      });
+      if (dom.pfTaxStcgGain) dom.pfTaxStcgGain.className = 'pf-tax-kv-val mono-num pnl-flat';
+      if (dom.pfTaxLtcgGain) dom.pfTaxLtcgGain.className = 'pf-tax-kv-val mono-num pnl-flat';
+      if (dom.pfTaxTotalGain) dom.pfTaxTotalGain.className = 'pf-metric-val mono-num pnl-flat';
+
+      if (dom.pfTaxResults) {
+        dom.pfTaxResults.classList.toggle('is-disabled', !!disabled);
+      }
+      if (dom.pfTaxLotsList) {
+        const note = emptyNote || (disabled ? 'Tax calculation unavailable for the selected jurisdiction.' : 'Enter valid sell inputs to calculate tax.');
+        dom.pfTaxLotsList.innerHTML = `<div style="font-size: 0.72rem; color: var(--text-dim); padding: 0.35rem 0;">${escapeHtml(note)}</div>`;
+      }
+      state.portfolio.tax.lastEstimate = null;
+    }
+
+    function updateTaxCountryUi() {
+      const country = getSelectedTaxCountry();
+      if (country) {
+        state.portfolio.tax.selectedCountryCode = country.countryCode;
+      }
+
+      if (dom.pfTaxRulesSummary) {
+        dom.pfTaxRulesSummary.textContent = country && country.rulesSummary
+          ? country.rulesSummary
+          : 'Select a tax domicile to view capital gains rules.';
+      }
+
+      // Exemption checkbox visibility & label
+      const exAmt = country && Number(country.annualLtcgExemption) > 0 ? Number(country.annualLtcgExemption) : 0;
+      if (dom.pfTaxExemptionChk && dom.pfTaxExemptionWrap) {
+        if (exAmt > 0 && (!country || country.supported)) {
+          dom.pfTaxExemptionChk.disabled = false;
+          dom.pfTaxExemptionWrap.style.display = 'inline-flex';
+          if (dom.pfTaxExemptionLabel) {
+            const currCode = country.defaultCurrency || 'INR';
+            const symChar = CURRENCY_SYMBOLS[currCode] || (currCode + ' ');
+            const locale = currCode === 'INR' ? 'en-IN' : undefined;
+            dom.pfTaxExemptionLabel.textContent = `Apply ${symChar}${exAmt.toLocaleString(locale)} LTCG Exemption`;
+          }
+        } else {
+          dom.pfTaxExemptionChk.disabled = true;
+          dom.pfTaxExemptionWrap.style.display = 'none';
+        }
+      }
+
+      // Cess checkbox visibility & label
+      const cessPct = country && Number(country.cessRatePct) > 0 ? Number(country.cessRatePct) : 0;
+      if (dom.pfTaxCessChk && dom.pfTaxCessWrap) {
+        if (cessPct > 0 && (!country || country.supported)) {
+          dom.pfTaxCessChk.disabled = false;
+          dom.pfTaxCessWrap.style.display = 'inline-flex';
+          if (dom.pfTaxCessLabel) {
+            dom.pfTaxCessLabel.textContent = `Include ${cessPct}% Cess`;
+          }
+        } else {
+          dom.pfTaxCessChk.disabled = true;
+          dom.pfTaxCessWrap.style.display = 'none';
+        }
+      }
+
+      if (country && !country.supported) {
+        showTaxDomicileBanner(
+          `Tax calculator for ${country.countryName} (${country.countryCode}) is not yet implemented. Please select a supported tax domicile.`,
+          'warning'
+        );
+        if (dom.btnPfTaxCalc) dom.btnPfTaxCalc.disabled = true;
+        clearTaxEstimateResults(true, `Tax calculator for ${country.countryName} is coming soon.`);
+        return false;
+      }
+
+      if (dom.btnPfTaxCalc) dom.btnPfTaxCalc.disabled = false;
+      if (dom.pfTaxResults) dom.pfTaxResults.classList.remove('is-disabled');
+
+      const sym = state.portfolio.tax.symbol;
+      const expectedCountry = getExpectedExchangeCountryCode(sym);
+      if (country && expectedCountry && expectedCountry !== country.countryCode) {
+        showTaxDomicileBanner(
+          `Domicile Notice: ${sym} trades on an exchange mapped to ${expectedCountry}, which differs from selected tax domicile ${country.countryName} (${country.countryCode}).`,
+          'warning'
+        );
+      } else {
+        showTaxDomicileBanner('');
+      }
+      return true;
+    }
+
+    async function openTaxEstimator(symbol, lotId = null) {
+      const sym = (symbol || '').trim().toUpperCase();
+      if (!sym) return;
+
+      const lotsForSym = (state.portfolio.lots || []).filter(
+        l => l && String(l.symbol || '').toUpperCase() === sym
+      );
+      let targetLot = null;
+      if (lotId) {
+        targetLot = lotsForSym.find(l => l.id === lotId) || null;
+        if (!targetLot) {
+          showToast('Selected holding lot not found', 'error');
+          return;
+        }
+      } else if (lotsForSym.length === 0) {
+        showToast(`No open lots found for ${escapeHtml(sym)}`, 'warning');
+        return;
+      }
+
+      state.portfolio.tax.open = true;
+      state.portfolio.tax.symbol = sym;
+      state.portfolio.tax.lotId = targetLot ? targetLot.id : null;
+
+      if (!state.portfolio.tax.countriesLoaded || state.portfolio.tax.countries.length === 0) {
+        await loadTaxCountries();
+      }
+
+      if (dom.pfTaxTargetLabel) {
+        dom.pfTaxTargetLabel.textContent = targetLot
+          ? `${sym} (Lot ${targetLot.buyDate || '--'})`
+          : `${sym} (All Lots - FIFO)`;
+      }
+
+      const defaultQty = targetLot
+        ? Number(targetLot.quantity)
+        : lotsForSym.reduce((sum, l) => sum + (Number(l.quantity) || 0), 0);
+      const totalCost = lotsForSym.reduce(
+        (sum, l) => sum + ((Number(l.quantity) || 0) * (Number(l.buyPrice) || 0)),
+        0
+      );
+      const avgBuy = defaultQty > 0 ? (totalCost / defaultQty) : 0;
+      const quote = state.quotes.get(sym);
+      const hasLive = quote != null && quote.price != null && Number.isFinite(Number(quote.price)) && Number(quote.price) > 0;
+      const defaultPrice = hasLive ? Number(quote.price) : (targetLot ? Number(targetLot.buyPrice) : avgBuy);
+
+      if (dom.pfTaxQtyInput) dom.pfTaxQtyInput.value = defaultQty > 0 ? String(defaultQty) : '';
+      if (dom.pfTaxDateInput) dom.pfTaxDateInput.value = todayIsoDate();
+      if (dom.pfTaxPriceCurrencyBadge) dom.pfTaxPriceCurrencyBadge.textContent = getNativeCurrency(sym);
+      if (dom.pfTaxPriceInput) dom.pfTaxPriceInput.value = defaultPrice > 0 ? defaultPrice.toFixed(2) : '';
+      if (dom.pfTaxExemptionChk) dom.pfTaxExemptionChk.checked = true;
+      if (dom.pfTaxCessChk) dom.pfTaxCessChk.checked = true;
+
+      if (dom.pfTaxPanel) {
+        dom.pfTaxPanel.style.display = 'flex';
+        dom.pfTaxPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      const isSupported = updateTaxCountryUi();
+      if (isSupported) {
+        runTaxEstimate();
+      }
+    }
+
+    function closeTaxEstimatorPanel() {
+      clearTimeout(state.portfolio.tax.debounceTimer);
+      state.portfolio.tax.open = false;
+      state.portfolio.tax.symbol = null;
+      state.portfolio.tax.lotId = null;
+      state.portfolio.tax.lastEstimate = null;
+      if (dom.pfTaxPanel) dom.pfTaxPanel.style.display = 'none';
+    }
+
+    function useLivePriceForTaxEstimator() {
+      const sym = state.portfolio.tax.symbol;
+      if (!sym) return;
+      const quote = state.quotes.get(sym);
+      if (!quote || quote.price == null || !Number.isFinite(Number(quote.price)) || Number(quote.price) <= 0) {
+        showToast(`No live quote available yet for ${escapeHtml(sym)}`, 'warning');
+        return;
+      }
+      if (dom.pfTaxPriceInput) {
+        dom.pfTaxPriceInput.value = Number(quote.price).toFixed(2);
+      }
+      runTaxEstimate();
+    }
+
+    function scheduleTaxEstimate(delayMs = 180) {
+      clearTimeout(state.portfolio.tax.debounceTimer);
+      state.portfolio.tax.debounceTimer = setTimeout(() => {
+        runTaxEstimate();
+      }, delayMs);
+    }
+
+    async function runTaxEstimate() {
+      if (!state.portfolio.tax.open || !state.portfolio.tax.symbol) return;
+
+      const country = getSelectedTaxCountry();
+      if (country && !country.supported) {
+        updateTaxCountryUi();
+        return;
+      }
+
+      const countryCode = (dom.pfTaxCountrySelect ? dom.pfTaxCountrySelect.value : state.portfolio.tax.selectedCountryCode) || 'IN';
+      const quantity = dom.pfTaxQtyInput ? parseFloat(dom.pfTaxQtyInput.value) : NaN;
+      const sellPrice = dom.pfTaxPriceInput ? parseFloat(dom.pfTaxPriceInput.value) : NaN;
+      const sellDate = dom.pfTaxDateInput ? dom.pfTaxDateInput.value.trim() : '';
+
+      if (!Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(sellPrice) || sellPrice <= 0 || !sellDate) {
+        clearTaxEstimateResults(false, 'Enter a positive sell quantity, sell price, and valid sell date.');
+        return;
+      }
+
+      const payload = {
+        countryCode,
+        symbol: state.portfolio.tax.symbol,
+        sellPrice,
+        sellDate,
+        quantity,
+        applyExemption: !!(dom.pfTaxExemptionChk && !dom.pfTaxExemptionChk.disabled && dom.pfTaxExemptionChk.checked),
+        includeCess: !!(dom.pfTaxCessChk && !dom.pfTaxCessChk.disabled && dom.pfTaxCessChk.checked)
+      };
+      if (state.portfolio.tax.lotId) {
+        payload.lotId = state.portfolio.tax.lotId;
+      }
+
+      const seq = ++state.portfolio.tax.requestSeq;
+      try {
+        const resp = await fetch('./api/portfolio/tax/estimate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (seq !== state.portfolio.tax.requestSeq) return;
+
+        if (!resp.ok || !data.estimate) {
+          const errMsg = data.error || `Tax estimation failed (HTTP ${resp.status})`;
+          showTaxDomicileBanner(errMsg, 'error');
+          clearTaxEstimateResults(true, errMsg);
+          return;
+        }
+        renderTaxEstimateResults(data.estimate);
+      } catch (err) {
+        if (seq !== state.portfolio.tax.requestSeq) return;
+        const errMsg = err.message || 'Network error while calculating tax';
+        showTaxDomicileBanner(errMsg, 'error');
+        clearTaxEstimateResults(true, errMsg);
+      }
+    }
+
+    function renderTaxEstimateResults(est) {
+      state.portfolio.tax.lastEstimate = est;
+      if (dom.pfTaxResults) dom.pfTaxResults.classList.remove('is-disabled');
+
+      const curr = est.currency || getNativeCurrency(est.symbol);
+
+      if (est.domicileWarning && String(est.domicileWarning).trim() !== '') {
+        showTaxDomicileBanner(est.domicileWarning, 'warning');
+      } else {
+        const expectedCountry = getExpectedExchangeCountryCode(est.symbol);
+        if (expectedCountry && est.countryCode && expectedCountry !== est.countryCode) {
+          showTaxDomicileBanner(
+            `Domicile Notice: ${est.symbol} trades on an exchange mapped to ${expectedCountry}, which differs from selected tax domicile ${est.countryName || est.countryCode} (${est.countryCode}).`,
+            'warning'
+          );
+        } else {
+          showTaxDomicileBanner('');
+        }
+      }
+
+      // STCG Card
+      if (dom.pfTaxStcgQty) dom.pfTaxStcgQty.textContent = formatQuantity(est.shortTermQuantity);
+      if (dom.pfTaxStcgAmount) dom.pfTaxStcgAmount.textContent = formatCurrencyInCode(est.shortTermAmount, curr);
+      if (dom.pfTaxStcgGain) {
+        dom.pfTaxStcgGain.textContent = formatSignedCurrencyInCode(est.shortTermGain, curr);
+        dom.pfTaxStcgGain.className = `pf-tax-kv-val mono-num ${getPnlColorClass(est.shortTermGain)}`;
+      }
+      if (dom.pfTaxStcgBaseCess) {
+        dom.pfTaxStcgBaseCess.textContent = `${formatCurrencyInCode(est.shortTermBaseTax, curr)} + ${formatCurrencyInCode(est.shortTermCess, curr)}`;
+      }
+      if (dom.pfTaxStcgTotalTax) dom.pfTaxStcgTotalTax.textContent = formatCurrencyInCode(est.shortTermTotalTax, curr);
+
+      // LTCG Card
+      if (dom.pfTaxLtcgQty) dom.pfTaxLtcgQty.textContent = formatQuantity(est.longTermQuantity);
+      if (dom.pfTaxLtcgAmount) dom.pfTaxLtcgAmount.textContent = formatCurrencyInCode(est.longTermAmount, curr);
+      if (dom.pfTaxLtcgGain) {
+        dom.pfTaxLtcgGain.textContent = formatSignedCurrencyInCode(est.longTermGain, curr);
+        dom.pfTaxLtcgGain.className = `pf-tax-kv-val mono-num ${getPnlColorClass(est.longTermGain)}`;
+      }
+      if (dom.pfTaxLtcgExemption) dom.pfTaxLtcgExemption.textContent = formatCurrencyInCode(est.longTermExemptionApplied, curr);
+      if (dom.pfTaxLtcgTaxable) dom.pfTaxLtcgTaxable.textContent = formatCurrencyInCode(est.longTermTaxableGain, curr);
+      if (dom.pfTaxLtcgTotalTax) dom.pfTaxLtcgTotalTax.textContent = formatCurrencyInCode(est.longTermTotalTax, curr);
+
+      // Summary Bar
+      if (dom.pfTaxTotalSell) dom.pfTaxTotalSell.textContent = formatCurrencyInCode(est.totalSellAmount, curr);
+      if (dom.pfTaxTotalGain) {
+        dom.pfTaxTotalGain.textContent = formatSignedCurrencyInCode(est.totalGain, curr);
+        dom.pfTaxTotalGain.className = `pf-metric-val mono-num ${getPnlColorClass(est.totalGain)}`;
+      }
+      if (dom.pfTaxTotalTax) dom.pfTaxTotalTax.textContent = formatCurrencyInCode(est.totalTax, curr);
+      if (dom.pfTaxNetProceeds) dom.pfTaxNetProceeds.textContent = formatCurrencyInCode(est.netProceedsAfterTax, curr);
+
+      // Per-Lot Allocation List
+      if (dom.pfTaxLotsList) {
+        const lots = Array.isArray(est.lots) ? est.lots : [];
+        if (lots.length === 0) {
+          dom.pfTaxLotsList.innerHTML = '<div style="font-size: 0.72rem; color: var(--text-dim);">No lots allocated for this sell simulation.</div>';
+        } else {
+          dom.pfTaxLotsList.innerHTML = lots.map(lot => {
+            const termRaw = String(lot.term || '').toUpperCase();
+            const isLong = termRaw.includes('LONG');
+            const badgeCls = isLong ? 'ltcg' : 'stcg';
+            const badgeText = isLong ? 'LONG TERM' : 'SHORT TERM';
+            const gainCls = getPnlColorClass(lot.gain);
+            const daysVal = Number.isFinite(Number(lot.holdingDays)) ? `${Number(lot.holdingDays)}d` : '--';
+            return `
+              <div class="pf-tax-lot-item">
+                <div class="pf-tax-lot-top">
+                  <span class="mono-num" style="color: var(--text-main); font-weight: 600;">
+                    Buy ${escapeHtml(lot.buyDate || '--')} &bull; Qty ${formatQuantity(lot.quantity)} &bull; ${escapeHtml(daysVal)}
+                  </span>
+                  <span class="pf-term-badge ${badgeCls}">${escapeHtml(badgeText)}</span>
+                </div>
+                <div class="pf-tax-lot-bottom">
+                  <span class="${gainCls}">Gain/Loss: ${formatSignedCurrencyInCode(lot.gain, curr)}</span>
+                  <span style="color: #fbbf24; font-weight: 700;">Tax: ${formatCurrencyInCode(lot.estimatedTax, curr)}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+    }
+
+    if (dom.pfTaxCountrySelect) {
+      dom.pfTaxCountrySelect.addEventListener('change', () => {
+        if (updateTaxCountryUi()) {
+          runTaxEstimate();
+        }
+      });
+    }
+    if (dom.pfTaxExemptionChk) {
+      dom.pfTaxExemptionChk.addEventListener('change', () => runTaxEstimate());
+    }
+    if (dom.pfTaxCessChk) {
+      dom.pfTaxCessChk.addEventListener('change', () => runTaxEstimate());
+    }
+    if (dom.pfTaxQtyInput) {
+      dom.pfTaxQtyInput.addEventListener('input', () => scheduleTaxEstimate(180));
+    }
+    if (dom.pfTaxPriceInput) {
+      dom.pfTaxPriceInput.addEventListener('input', () => scheduleTaxEstimate(180));
+    }
+    if (dom.pfTaxDateInput) {
+      dom.pfTaxDateInput.addEventListener('input', () => scheduleTaxEstimate(180));
+      dom.pfTaxDateInput.addEventListener('change', () => runTaxEstimate());
     }
 
     // --- Portfolio Symbol Autocomplete (reuses ./api/search) ---
@@ -7576,6 +8498,7 @@
       loadSymbols();
       loadAlerts();
       loadPortfolio();
+      loadTaxCountries();
       connectSse();
       fetchAeronTelemetry();
     });
