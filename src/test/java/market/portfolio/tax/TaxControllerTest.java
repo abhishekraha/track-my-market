@@ -37,7 +37,9 @@ class TaxControllerTest {
         String json = controller.handleGetCountriesJson();
         assertThat(json)
             .contains("\"countryCode\":\"IN\"", "\"supported\":true", "\"defaultCurrency\":\"INR\"")
-            .contains("\"countryCode\":\"US\"", "\"supported\":false", "\"defaultCurrency\":\"USD\"");
+            .contains("\"countryCode\":\"US\"", "\"supported\":true", "\"defaultCurrency\":\"USD\"")
+            .contains("\"countryCode\":\"AE\"", "\"supported\":true", "\"defaultCurrency\":\"AED\"")
+            .contains("\"countryCode\":\"RU\"", "\"supported\":true", "\"defaultCurrency\":\"RUB\"");
     }
 
     @Test
@@ -59,7 +61,13 @@ class TaxControllerTest {
             .contains("\"longTermAmount\":15000.0")
             .contains("\"longTermGain\":5000.0")
             .contains("\"longTermTotalTax\":0.0")
-            .contains("\"totalTax\":300.0");
+            .contains("\"totalTax\":300.0")
+            .contains("\"netProfitAfterTax\":6200.0")
+            .contains("\"splitByHoldingPeriod\":true")
+            .contains("\"taxApplies\":true")
+            .contains("\"taxRegimeLabel\":\"India Resident")
+            .contains("\"primaryTaxLabel\":\"Short-Term Capital Gains (STCG)\"")
+            .contains("\"longTermTaxLabel\":\"Long-Term Capital Gains (LTCG)\"");
 
         String lotResp = controller.handleEstimateTaxJson("""
             {"countryCode":"IN","symbol":"RELIANCE.NS","lotId":"lt-1","sellPrice":1500.0,"sellDate":"2026-12-09"}
@@ -75,8 +83,8 @@ class TaxControllerTest {
         repository.addLot(new HoldingLot("l1", "TCS.NS", 2.0, 3500.0, "2026-01-01", "", 100L, 100L));
 
         assertThatThrownBy(() -> controller.handleEstimateTaxJson("""
-            {"countryCode":"US","symbol":"TCS.NS","sellPrice":3800.0}
-            """)).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("not yet implemented");
+            {"countryCode":"ZZ","symbol":"TCS.NS","sellPrice":3800.0}
+            """)).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Unsupported");
 
         assertThatThrownBy(() -> controller.handleEstimateTaxJson("""
             {"countryCode":"IN","symbol":"INFY.NS","sellPrice":1500.0}

@@ -1,6 +1,6 @@
 # Project Roadmap & Engineering Milestones
 
-This document outlines the evolutionary roadmap for **`track-my-market`**, tracing progress from the initial high-throughput Aeron/SBE core to real-time charting, edge-triggered algorithmic alerting, observability metrics, multi-broker connectivity, and high-frequency quantitative analytics.
+This document outlines the evolutionary roadmap for **`track-my-market`**, tracing progress from the initial high-throughput Aeron/SBE core to real-time charting, edge-triggered algorithmic alerting, portfolio P&L tracking, capital-gains tax visualization, observability metrics, multi-broker connectivity, and high-frequency quantitative analytics.
 
 ---
 
@@ -25,7 +25,8 @@ flowchart LR
 | **1** | Core Ingestion & Aeron Bus | SBE v1 schema, Embedded Aeron IPC, Yahoo Adapter | **Completed** | Q3 2026 |
 | **2** | Web Trading Desk & Deployment | SSE broadcaster, Lightweight Charts v4, Nginx | **Completed** | Q4 2026 |
 | **3** | Interactive Timeframes & Market Status | Custom resolutions, crosshair HUD, exchange clock | **In Progress** | Current |
-| **4** | Edge-Triggered Telegram Alert Engine | State machine, threshold crossings, rate-limiting | **Upcoming** | Sprint 1 2027 |
+| **4** | Edge-Triggered Telegram Alert Engine | State machine, threshold crossings, rate-limiting | **Partially Delivered** | Sprint 1 2027 |
+| **P** | Portfolio P&L & Capital Gains Tax Desk | Holdings, FX-aware P&L, modular country tax visualizer | **Completed** | Q4 2026 |
 | **5** | Observability & Prometheus Exporter | `/metrics`, latency quantiles, Grafana dashboard | **Planned** | Sprint 2 2027 |
 | **6** | Multi-Broker & FIX Protocol Adapters | Zerodha Kite, Angel One SmartAPI, IBKR FIX | **Planned** | Q2 2027 |
 | **7** | Options Greeks & Strategy Backtester | Black-Scholes, IV surface, algorithmic backtester | **Planned** | Q3 2027 |
@@ -81,8 +82,10 @@ flowchart LR
 
 ---
 
-### Phase 4: Edge-Triggered Telegram Alert Engine (Next)
+### Phase 4: Edge-Triggered Telegram Alert Engine (Partially Delivered)
 *High-reliability notifications triggered on threshold crossings with stateful edge detection.*
+
+> **Delivered:** `ABOVE`/`BELOW` rules, `ONE_SHOT`/`RECURRING` modes with cooldown clamping, alert history (max 50), Telegram dispatcher with masked config and test ping, alerts drawer UI, and chart-click prefill. **Still open:** percent-change-spike and volume-burst conditions.
 
 - [ ] **Alert Rule Specification**:
   - Configurable alert trigger conditions:
@@ -110,6 +113,20 @@ flowchart LR
     Aeron Bus Transit: 420 ns
     ```
   - Secure configuration via environment variables (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
+
+---
+
+### Portfolio P&L & Capital Gains Tax Desk (Completed)
+*Holdings tracking, live P&L, and modular country-specific tax estimation.*
+
+- [x] **Holding lots**: create, update, delete; multiple lots per symbol; notes and buy dates.
+- [x] **Live P&L**: unrealized and day's P&L, FX-aware portfolio summary, auto-subscription of held symbols.
+- [x] **Persistence**: atomic `data/portfolio.json` writes on virtual threads.
+- [x] **Dedicated desk**: `/portfolio` page; header P&L pill on the trading desk.
+- [x] **Visualize Sell (simulation only)**: FIFO allocation, short-term vs long-term split, tax and net payout, per-lot LTCG eligibility dates, and a "wait until long-term" projection.
+- [x] **Modular tax engine**: `TaxCalculator` plugins plus shared `TaxCalculationSupport`; domiciles for India (domestic + 24-month foreign assets), US, Dubai/UAE, and Russia (36-month rule), with cess/exemption toggles.
+- [x] **REST API**: `/api/portfolio`, `/lots/*`, `/tax/countries`, `/tax/estimate`.
+- [ ] **Future**: DTAA/foreign-tax-credit modelling, indexation, FX-adjusted cost basis, additional domiciles (e.g. UK, Canada), and export/reporting.
 
 ---
 

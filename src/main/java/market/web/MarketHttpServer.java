@@ -148,6 +148,9 @@ public class MarketHttpServer {
 
         String rootPath = fullPath("/");
         String indexFilePath = fullPath("/index.html");
+        String portfolioPath = fullPath("/portfolio");
+        String portfolioSlashPath = fullPath("/portfolio/");
+        String portfolioFilePath = fullPath("/portfolio.html");
         String baseNoSlash = (contextPath.length() > 1 && contextPath.endsWith("/"))
             ? contextPath.substring(0, contextPath.length() - 1)
             : contextPath;
@@ -155,8 +158,11 @@ public class MarketHttpServer {
         boolean isIndex = reqPath.equals(rootPath)
             || reqPath.equals(indexFilePath)
             || (!baseNoSlash.isEmpty() && reqPath.equals(baseNoSlash));
+        boolean isPortfolio = reqPath.equals(portfolioPath)
+            || reqPath.equals(portfolioSlashPath)
+            || reqPath.equals(portfolioFilePath);
 
-        if (!isIndex) {
+        if (!isIndex && !isPortfolio) {
             byte[] notFound = "Not Found".getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(404, notFound.length);
             try (OutputStream os = exchange.getResponseBody()) {
@@ -171,10 +177,18 @@ public class MarketHttpServer {
             return;
         }
 
+        String resourcePath = isPortfolio ? "/web/portfolio.html" : "/web/index.html";
         byte[] htmlBytes;
-        try (InputStream in = getClass().getResourceAsStream("/web/index.html")) {
+        try (InputStream in = getClass().getResourceAsStream(resourcePath)) {
             if (in != null) {
                 htmlBytes = in.readAllBytes();
+            } else if (isPortfolio) {
+                byte[] notFound = "Portfolio page not found".getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(404, notFound.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(notFound);
+                }
+                return;
             } else {
                 htmlBytes = FALLBACK_HTML.getBytes(StandardCharsets.UTF_8);
             }

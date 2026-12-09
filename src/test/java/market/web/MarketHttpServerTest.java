@@ -106,13 +106,11 @@ class MarketHttpServerTest {
         assertThat(rootResp.statusCode()).isEqualTo(200);
         assertThat(rootResp.headers().firstValue("Content-Type")).hasValueSatisfying(ct -> assertThat(ct).contains("text/html"));
         assertThat(rootResp.body()).containsIgnoringCase("Track My Market");
-        assertThat(rootResp.body()).contains("btn-portfolio-drawer");
-        assertThat(rootResp.body()).contains("portfolio-drawer");
+        assertThat(rootResp.body()).contains("btn-portfolio-page");
+        assertThat(rootResp.body()).contains("href=\"./portfolio\"");
+        assertThat(rootResp.body()).contains("header-portfolio-pnl");
         assertThat(rootResp.body()).contains("./api/portfolio");
-        assertThat(rootResp.body()).contains("pf-tax-panel");
-        assertThat(rootResp.body()).contains("pf-tax-country-select");
-        assertThat(rootResp.body()).contains("./api/portfolio/tax/countries");
-        assertThat(rootResp.body()).contains("./api/portfolio/tax/estimate");
+        assertThat(rootResp.body()).doesNotContain("portfolio-drawer");
 
         HttpRequest indexReq = HttpRequest.newBuilder()
             .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/index.html"))
@@ -622,7 +620,12 @@ class MarketHttpServerTest {
             .build();
         HttpResponse<String> countriesResp = client.send(countriesReq, HttpResponse.BodyHandlers.ofString());
         assertThat(countriesResp.statusCode()).isEqualTo(200);
-        assertThat(countriesResp.body()).contains("\"countryCode\":\"IN\"", "\"countryCode\":\"US\"");
+        assertThat(countriesResp.body()).contains(
+            "\"countryCode\":\"IN\"",
+            "\"countryCode\":\"US\"",
+            "\"countryCode\":\"AE\"",
+            "\"countryCode\":\"RU\""
+        );
 
         // Create two lots (one long-term, one short-term) for RELIANCE.NS
         HttpRequest ltReq = HttpRequest.newBuilder()
@@ -647,16 +650,52 @@ class MarketHttpServerTest {
         HttpResponse<String> estResp = client.send(estReq, HttpResponse.BodyHandlers.ofString());
         assertThat(estResp.statusCode()).isEqualTo(200);
         assertThat(estResp.body())
-            .contains("\"success\":true", "\"shortTermQuantity\":5.0", "\"longTermQuantity\":10.0", "\"shortTermTotalTax\":312.0");
+            .contains("\"success\":true", "\"shortTermQuantity\":5.0", "\"longTermQuantity\":10.0", "\"shortTermTotalTax\":312.0")
+            .contains("\"netProfitAfterTax\":", "\"splitByHoldingPeriod\":true");
 
-        // Unsupported country US returns 400 with helpful error message
-        HttpRequest usReq = HttpRequest.newBuilder()
+        // US, AE, RU estimates all return 200
+        for (String cc : List.of("US", "AE", "RU")) {
+            HttpRequest ccReq = HttpRequest.newBuilder()
+                .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/tax/estimate"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"countryCode\":\"" + cc + "\",\"symbol\":\"RELIANCE.NS\",\"sellPrice\":1500,\"sellDate\":\"2026-12-09\"}"))
+                .build();
+            HttpResponse<String> ccResp = client.send(ccReq, HttpResponse.BodyHandlers.ofString());
+            assertThat(ccResp.statusCode()).isEqualTo(200);
+            assertThat(ccResp.body()).contains("\"success\":true", "\"countryCode\":\"" + cc + "\"");
+        }
+
+        // Unsupported country ZZ returns 400 with helpful error message
+        HttpRequest unknownCountryReq = HttpRequest.newBuilder()
             .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/portfolio/tax/estimate"))
             .header("Content-Type", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString("{\"countryCode\":\"US\",\"symbol\":\"RELIANCE.NS\",\"sellPrice\":1500}"))
+            .POST(HttpRequest.BodyPublishers.ofString("{\"countryCode\":\"ZZ\",\"symbol\":\"RELIANCE.NS\",\"sellPrice\":1500}"))
             .build();
-        HttpResponse<String> usResp = client.send(usReq, HttpResponse.BodyHandlers.ofString());
-        assertThat(usResp.statusCode()).isEqualTo(400);
-        assertThat(usResp.body()).contains("not yet implemented");
+        HttpResponse<String> unknownCountryResp = client.send(unknownCountryReq, HttpResponse.BodyHandlers.ofString());
+        assertThat(unknownCountryResp.statusCode()).isEqualTo(400);
+        assertThat(unknownCountryResp.body()).contains("Unsupported");
+    }
+
+    @Test
+    @DisplayName("Should serve dedicated Portfolio & Tax Estimator page at /portfolio")
+    void shouldServePortfolioPage() throws Exception {
+        for (String suffix : List.of("/market/portfolio", "/market/portfolio/", "/market/portfolio.html")) {
+            HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create("http://127.0.0.1:" + server.getPort() + suffix))
+                .GET()
+                .build();
+            HttpResponse<String> resp = client.send(req, HttpResponse.BodyHandlers.ofString());
+            assertThat(resp.statusCode()).isEqualTo(200);
+            assertThat(resp.headers().firstValue("Content-Type")).hasValueSatisfying(ct -> assertThat(ct).contains("text/html"));
+            assertThat(resp.body()).contains("pf-tax-panel");
+            assertThat(resp.body()).contains("pf-tax-country-select");
+            assertThat(resp.body()).contains("pf-add-modal");
+            assertThat(resp.body()).contains("pf-tax-modal");
+            assertThat(resp.body()).contains("btn-pf-add-holding");
+            assertThat(resp.body()).contains("pf-add-card-title");
+            assertThat(resp.body()).contains("/api/portfolio/tax/countries");
+            assertThat(resp.body()).contains("/api/portfolio/tax/estimate");
+            assertThat(resp.body()).contains("/api/portfolio");
+        }
     }
 }

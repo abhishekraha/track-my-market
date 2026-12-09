@@ -53,7 +53,19 @@ class IndiaTaxCalculatorTest {
         assertThat(res.totalSellAmount()).isCloseTo(420_000.0, within(0.01));
         assertThat(res.totalTax()).isCloseTo(15_470.0, within(0.01));
         assertThat(res.netProceedsAfterTax()).isCloseTo(404_530.0, within(0.01));
+        assertThat(res.shortTermNetPayout()).isCloseTo(140_000.0 - 8_320.0, within(0.01));
+        assertThat(res.longTermNetPayout()).isCloseTo(280_000.0 - 7_150.0, within(0.01));
+        // If ST lot (bought 2026-06-01) waits until 2027-06-02 (>12 mo), total gain 220,000 -> 95,000 taxable @ 12.5% + 4% cess = 12,350
+        assertThat(res.projectedLtcgEligibleDate()).isEqualTo("2027-06-02");
+        assertThat(res.projectedLtcgDaysRemaining()).isEqualTo(175L);
+        assertThat(res.projectedLtcgTotalTax()).isCloseTo(12_350.0, within(0.01));
+        assertThat(res.projectedLtcgNetPayout()).isCloseTo(420_000.0 - 12_350.0, within(0.01));
+        assertThat(res.projectedLtcgTaxSavings()).isCloseTo(15_470.0 - 12_350.0, within(0.01));
         assertThat(res.lots()).hasSize(2);
+        // FIFO sorts oldest first: lt-1 (0 days pending) then st-1 (175 days pending until 2027-06-02)
+        assertThat(res.lots().get(0).daysUntilLtcg()).isEqualTo(0L);
+        assertThat(res.lots().get(1).daysUntilLtcg()).isEqualTo(175L);
+        assertThat(res.lots().get(1).ltcgEligibleDate()).isEqualTo("2027-06-02");
     }
 
     @Test
@@ -93,7 +105,31 @@ class IndiaTaxCalculatorTest {
         assertThat(res.totalTax()).isEqualTo(0.0);
         assertThat(res.netProceedsAfterTax()).isCloseTo(2000.0, within(0.01));
         assertThat(res.exchangeCountryCode()).isEqualTo("US");
-        assertThat(res.domicileWarning()).contains("Domicile mismatch").contains("AAPL").contains("US");
+        assertThat(res.foreignAsset()).isTrue();
+        assertThat(res.domicileWarning()).contains("Foreign Asset Rules").contains("AAPL").contains("US");
+    }
+
+    @Test
+    @DisplayName("Should apply Indian foreign-asset rules (24-month LTCG, 30% STCG slab, no 1.25L exemption) to US stocks")
+    void shouldApplyIndiaForeignAssetRulesToUsStocks() {
+        // 18 months held (2025-06-01 -> 2026-12-09): STCG for foreign stock (<= 24m) @ 30% slab!
+        HoldingLot stForeign = new HoldingLot("us-18m", "AAPL", 10.0, 200.0, "2025-06-01", "", 100L, 100L);
+        // 30 months held (2024-06-01 -> 2026-12-09): LTCG for foreign stock (> 24m) @ 12.5% with NO 1.25L exemption
+        HoldingLot ltForeign = new HoldingLot("us-30m", "AAPL", 10.0, 150.0, "2024-06-01", "", 50L, 50L);
+
+        TaxEstimateResult res = calculator.estimate(new TaxEstimateRequest(
+            "IN", "AAPL", List.of(stForeign, ltForeign), 300.0, LocalDate.of(2026, 12, 9), 20.0, true, false
+        ));
+
+        assertThat(res.foreignAsset()).isTrue();
+        assertThat(res.shortTermQuantity()).isEqualTo(10.0);
+        assertThat(res.shortTermGain()).isCloseTo(1000.0, within(0.01));
+        assertThat(res.shortTermTotalTax()).isCloseTo(300.0, within(0.01)); // 30% slab, not 20%
+        assertThat(res.longTermQuantity()).isEqualTo(10.0);
+        assertThat(res.longTermGain()).isCloseTo(1500.0, within(0.01));
+        assertThat(res.longTermExemptionApplied()).isEqualTo(0.0); // No Sec 112A 1.25L exemption on foreign stocks
+        assertThat(res.longTermTotalTax()).isCloseTo(187.5, within(0.01)); // 12.5% of 1500
+        assertThat(res.projectedLtcgEligibleDate()).isEqualTo("2027-06-02"); // 24 months + 1 day from 2025-06-01
     }
 
     @Test
@@ -161,13 +197,15 @@ class IndiaTaxCalculatorTest {
             "IN", "SAP.DE", List.of(de), 210.0, LocalDate.of(2026, 12, 9), 1.0, true, true
         ));
         assertThat(deRes.exchangeCountryCode()).isEqualTo("DE");
-        assertThat(deRes.domicileWarning()).contains("Domicile mismatch").contains("DE");
+        assertThat(deRes.foreignAsset()).isTrue();
+        assertThat(deRes.domicileWarning()).contains("Foreign Asset Rules").contains("DE");
 
         HoldingLot brk = new HoldingLot("brk", "BRK.B", 1.0, 400.0, "2026-01-01", "", 1L, 1L);
         TaxEstimateResult brkRes = calculator.estimate(new TaxEstimateRequest(
             "IN", "BRK.B", List.of(brk), 420.0, LocalDate.of(2026, 12, 9), 1.0, true, true
         ));
         assertThat(brkRes.exchangeCountryCode()).isEqualTo("US");
+        assertThat(brkRes.foreignAsset()).isTrue();
         assertThat(brkRes.domicileWarning()).contains("US");
     }
 }

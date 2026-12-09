@@ -20,17 +20,9 @@ public class TaxCountryRegistry {
 
     public TaxCountryRegistry() {
         registerCalculator(new IndiaTaxCalculator());
-        registerPlaceholder(new TaxCountryInfo(
-            "US",
-            "United States",
-            false,
-            "USD",
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            "United States capital gains tax module is planned next (short-term ordinary income vs 0%/15%/20% long-term >12 months)."
-        ));
+        registerCalculator(new UsTaxCalculator());
+        registerCalculator(new UaeTaxCalculator());
+        registerCalculator(new RussiaTaxCalculator());
     }
 
     public final synchronized void registerCalculator(TaxCalculator calculator) {
@@ -106,6 +98,8 @@ public class TaxCountryRegistry {
         if (sym.endsWith(".AX")) return "AU";
         if (sym.endsWith(".SW")) return "CH";
         if (sym.endsWith(".KS") || sym.endsWith(".KQ")) return "KR";
+        if (sym.endsWith(".ME")) return "RU";
+        if (sym.endsWith(".DU") || sym.endsWith(".AD") || sym.endsWith(".AE")) return "AE";
         if (sym.endsWith(".US") || sym.endsWith(".A") || sym.endsWith(".B")) return "US";
         if (!sym.contains(".") && !sym.contains("-")) return "US";
         return "";

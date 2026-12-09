@@ -9,26 +9,21 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class TaxCountryRegistryTest {
 
     @Test
-    @DisplayName("Should expose India as supported and US as extensible placeholder in country registry")
+    @DisplayName("Should register India, US, Dubai/UAE, and Russia as supported tax calculators")
     void shouldListRegisteredCountriesAndResolveCalculators() {
         TaxCountryRegistry registry = new TaxCountryRegistry();
 
         assertThat(registry.listCountries())
             .extracting(TaxCountryInfo::countryCode)
-            .containsExactly("IN", "US");
+            .containsExactly("IN", "US", "AE", "RU");
 
-        TaxCountryInfo india = registry.listCountries().get(0);
-        assertThat(india.supported()).isTrue();
-        assertThat(india.defaultCurrency()).isEqualTo("INR");
-
-        TaxCountryInfo us = registry.listCountries().get(1);
-        assertThat(us.supported()).isFalse();
-        assertThat(us.defaultCurrency()).isEqualTo("USD");
+        assertThat(registry.listCountries()).allMatch(TaxCountryInfo::supported);
 
         assertThat(registry.requireCalculator("in")).isInstanceOf(IndiaTaxCalculator.class);
-        assertThatThrownBy(() -> registry.requireCalculator("US"))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("not yet implemented");
+        assertThat(registry.requireCalculator("US")).isInstanceOf(UsTaxCalculator.class);
+        assertThat(registry.requireCalculator("ae")).isInstanceOf(UaeTaxCalculator.class);
+        assertThat(registry.requireCalculator("ru")).isInstanceOf(RussiaTaxCalculator.class);
+
         assertThatThrownBy(() -> registry.requireCalculator("ZZ"))
             .isInstanceOf(IllegalArgumentException.class);
 
@@ -36,6 +31,8 @@ class TaxCountryRegistryTest {
         assertThat(TaxCountryRegistry.inferExchangeCountry("BP.L")).isEqualTo("GB");
         assertThat(TaxCountryRegistry.inferExchangeCountry("SAP.DE")).isEqualTo("DE");
         assertThat(TaxCountryRegistry.inferExchangeCountry("BRK.B")).isEqualTo("US");
+        assertThat(TaxCountryRegistry.inferExchangeCountry("SBER.ME")).isEqualTo("RU");
+        assertThat(TaxCountryRegistry.inferExchangeCountry("EMAAR.DU")).isEqualTo("AE");
         assertThat(TaxCountryRegistry.inferExchangeCountry("BTC-USD")).isEmpty();
     }
 }
