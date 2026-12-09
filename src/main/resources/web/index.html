@@ -2804,6 +2804,382 @@
       font-size: 0.68rem;
       color: #38bdf8;
     }
+    /* =========================================================
+       PORTFOLIO P&L HEADER BADGE & SLIDE-OVER DRAWER
+       ========================================================= */
+    .btn-portfolio-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-medium);
+      border-radius: 0.5rem;
+      padding: 0.4rem 0.85rem;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+      outline: none;
+    }
+
+    .btn-portfolio-pill:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+      color: #ffffff;
+    }
+
+    .btn-portfolio-pill.active {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+    }
+
+    .btn-portfolio-pill .portfolio-icon {
+      color: var(--accent-blue);
+      flex-shrink: 0;
+    }
+
+    .header-portfolio-pnl {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.08rem 0.45rem;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .header-portfolio-pnl.pnl-up {
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .header-portfolio-pnl.pnl-down {
+      color: #fb7185;
+      border-color: rgba(244, 63, 94, 0.4);
+      background: rgba(244, 63, 94, 0.12);
+    }
+
+    .header-portfolio-pnl.pnl-flat {
+      color: var(--text-muted);
+    }
+
+    .pnl-up {
+      color: #34d399;
+    }
+
+    .pnl-down {
+      color: #fb7185;
+    }
+
+    .pnl-flat {
+      color: var(--text-muted);
+    }
+
+    .portfolio-drawer {
+      width: 550px;
+      max-width: 96vw;
+    }
+
+    .portfolio-summary-strip {
+      padding: 0.85rem 1.25rem;
+      border-bottom: 1px solid var(--border-medium);
+      background: rgba(15, 23, 42, 0.72);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .portfolio-summary-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.65rem;
+      font-family: var(--font-mono);
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .portfolio-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.45rem;
+    }
+
+    @media (max-width: 560px) {
+      .portfolio-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .portfolio-summary-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.45rem;
+      padding: 0.48rem 0.55rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.14rem;
+      min-width: 0;
+    }
+
+    .portfolio-summary-label {
+      font-size: 0.6rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .portfolio-summary-val {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .portfolio-summary-sub {
+      font-size: 0.64rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .portfolio-stock-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-medium);
+      border-radius: 0.5rem;
+      padding: 0.85rem 0.95rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      transition: all 0.2s ease;
+    }
+
+    .portfolio-stock-card:hover {
+      border-color: var(--border-focus);
+      background: var(--bg-card-hover);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    }
+
+    .portfolio-stock-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .portfolio-stock-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-width: 0;
+    }
+
+    .portfolio-chevron {
+      width: 14px;
+      height: 14px;
+      color: var(--text-dim);
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .portfolio-stock-card.expanded .portfolio-chevron {
+      transform: rotate(90deg);
+      color: var(--accent-blue);
+    }
+
+    .portfolio-lot-count-pill {
+      font-size: 0.62rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      padding: 0.1rem 0.42rem;
+      border-radius: 9999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent-blue);
+    }
+
+    .portfolio-stock-pnl-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.1rem;
+      text-align: right;
+    }
+
+    .portfolio-stock-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.45rem;
+      padding: 0.45rem 0.55rem;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.38rem;
+    }
+
+    .pf-metric-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 0.08rem;
+      min-width: 0;
+    }
+
+    .pf-metric-lbl {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+
+    .pf-metric-val {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .lot-sublist {
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 0.6rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .lot-row {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.4rem;
+      padding: 0.55rem 0.7rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .lot-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.74rem;
+    }
+
+    .lot-row-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .lot-notes-text {
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      font-style: italic;
+      word-break: break-word;
+    }
+
+    .lot-actions-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .btn-lot-sell {
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .btn-lot-sell:hover {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: #34d399;
+      color: #ffffff;
+    }
+
+    .sell-inline-card {
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      border-radius: 0.55rem;
+      padding: 0.9rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .sell-inline-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .sell-inline-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent-blue);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .sell-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+
+    .sell-preview-box {
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.4rem;
+      padding: 0.5rem 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+    }
+
+    .pf-search-wrap {
+      position: relative;
+      flex: 1;
+    }
+
+    .pf-search-wrap .search-dropdown {
+      z-index: 1050;
+    }
+
+    .pf-currency-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.58rem 0.65rem;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-medium);
+      border-radius: 0.45rem;
+      font-size: 0.74rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--accent-blue);
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
@@ -2856,6 +3232,16 @@
           <span id="hud-aeron-ring-status" class="hud-chip-val mono-num highlight-cyan" style="font-size: 0.82rem;">ZERO LAG &rarr;</span>
         </button>
       </div>
+
+      <!-- Portfolio Drawer Trigger Button -->
+      <button id="btn-portfolio-drawer" class="btn-portfolio-pill" type="button" title="Open Portfolio P&L Tracker" onclick="togglePortfolioDrawer()">
+        <svg class="portfolio-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+        </svg>
+        <span>PORTFOLIO</span>
+        <span id="header-portfolio-pnl" class="header-portfolio-pnl pnl-flat mono-num">--</span>
+      </button>
 
       <!-- Alerts Drawer Trigger Button -->
       <button id="btn-alerts-drawer" class="btn-alerts-bell" type="button" title="Open Rule-Based Alerts & Telegram Drawer" onclick="toggleAlertsDrawer()">
@@ -3522,6 +3908,221 @@
     </div>
   </aside>
 
+  <!-- Portfolio Drawer Backdrop & Slide-Out Panel -->
+  <div id="portfolio-drawer-backdrop" class="alerts-drawer-backdrop" onclick="closePortfolioDrawer()"></div>
+
+  <aside id="portfolio-drawer" class="alerts-drawer portfolio-drawer" aria-label="Portfolio P&amp;L Drawer">
+    <!-- Drawer Header -->
+    <div class="drawer-header">
+      <div class="drawer-header-left">
+        <div class="drawer-header-icon">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+          </svg>
+        </div>
+        <div>
+          <h2 class="drawer-header-title">Portfolio &amp; P&amp;L Tracker</h2>
+          <span class="drawer-header-sub">FX-Aware Lot Engine &bull; Real-Time Ticks</span>
+        </div>
+      </div>
+      <button type="button" id="btn-portfolio-close" class="btn-drawer-close" title="Close Portfolio Drawer" onclick="closePortfolioDrawer()">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- 5-Metric Summary Strip -->
+    <div class="portfolio-summary-strip">
+      <div class="portfolio-summary-meta-row">
+        <span>Portfolio Overview</span>
+        <span id="pf-summary-currency-note">SUMMARY: --</span>
+      </div>
+      <div class="portfolio-summary-grid">
+        <div class="portfolio-summary-card">
+          <span class="portfolio-summary-label">Invested</span>
+          <span id="pf-sum-invested" class="portfolio-summary-val mono-num">--</span>
+        </div>
+        <div class="portfolio-summary-card">
+          <span class="portfolio-summary-label">Current Value</span>
+          <span id="pf-sum-current" class="portfolio-summary-val mono-num">--</span>
+        </div>
+        <div class="portfolio-summary-card">
+          <span class="portfolio-summary-label">Unrealized P&amp;L</span>
+          <span id="pf-sum-unrealized" class="portfolio-summary-val pnl-flat mono-num">--</span>
+          <span id="pf-sum-unrealized-pct" class="portfolio-summary-sub pnl-flat mono-num">--</span>
+        </div>
+        <div class="portfolio-summary-card">
+          <span class="portfolio-summary-label">Day's P&amp;L</span>
+          <span id="pf-sum-day" class="portfolio-summary-val pnl-flat mono-num">--</span>
+          <span id="pf-sum-day-pct" class="portfolio-summary-sub pnl-flat mono-num">--</span>
+        </div>
+        <div class="portfolio-summary-card">
+          <span class="portfolio-summary-label">Realized P&amp;L</span>
+          <span id="pf-sum-realized" class="portfolio-summary-val pnl-flat mono-num">--</span>
+          <span id="pf-sum-realized-pct" class="portfolio-summary-sub pnl-flat mono-num">--</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Portfolio Navigation Tabs -->
+    <nav class="drawer-nav-tabs">
+      <button type="button" class="drawer-tab active" id="tab-btn-portfolio-holdings" data-pf-tab="holdings" onclick="switchPortfolioTab('holdings')">
+        <span>Holdings</span>
+        <span id="pf-tab-holdings-count" class="drawer-tab-badge">0</span>
+      </button>
+      <button type="button" class="drawer-tab" id="tab-btn-portfolio-add" data-pf-tab="add" onclick="switchPortfolioTab('add')">
+        <span>Add Holding</span>
+      </button>
+      <button type="button" class="drawer-tab" id="tab-btn-portfolio-realized" data-pf-tab="realized" onclick="switchPortfolioTab('realized')">
+        <span>Realized P&amp;L</span>
+        <span id="pf-tab-realized-count" class="drawer-tab-badge">0</span>
+      </button>
+    </nav>
+
+    <!-- Portfolio Drawer Body Panes -->
+    <div class="drawer-body-container">
+      <!-- Tab 1: Holdings -->
+      <div id="pane-pf-holdings" class="drawer-pane active">
+        <!-- Inline Sell Lot Form -->
+        <div id="pf-sell-panel" class="sell-inline-card" style="display: none;">
+          <div class="sell-inline-header">
+            <div class="sell-inline-title">
+              <span>Sell Lot</span>
+              <code id="pf-sell-lot-label" class="mono-num" style="font-size: 0.74rem; color: var(--text-main);">--</code>
+            </div>
+            <button type="button" class="btn-rule-btn" style="flex: 0 0 auto; padding: 0.2rem 0.55rem; font-size: 0.7rem;" onclick="cancelSellLot()">Cancel</button>
+          </div>
+
+          <div class="sell-form-grid">
+            <div class="cyber-form-group">
+              <label class="cyber-label" for="pf-sell-qty-input">Sell Quantity</label>
+              <input type="number" id="pf-sell-qty-input" class="cyber-input mono-num" step="any" min="0" placeholder="0" oninput="updateSellPreview()">
+            </div>
+            <div class="cyber-form-group">
+              <label class="cyber-label" for="pf-sell-date-input">Sell Date</label>
+              <input type="date" id="pf-sell-date-input" class="cyber-input mono-num">
+            </div>
+          </div>
+
+          <div class="cyber-form-group">
+            <label class="cyber-label" for="pf-sell-price-input">Sell Price</label>
+            <div class="cyber-input-wrap">
+              <span id="pf-sell-currency-badge" class="pf-currency-tag">--</span>
+              <input type="number" id="pf-sell-price-input" class="cyber-input mono-num" step="any" min="0" placeholder="0.00" oninput="updateSellPreview()">
+              <button type="button" class="btn-cyber-ghost" onclick="useLivePriceForSell()">USE LIVE</button>
+            </div>
+          </div>
+
+          <div class="sell-preview-box">
+            <span style="color: var(--text-dim);">Estimated Realized P&amp;L:</span>
+            <span id="pf-sell-preview" class="mono-num pnl-flat" style="font-weight: 700;">--</span>
+          </div>
+
+          <div class="tg-actions-row" style="margin-top: 0;">
+            <button type="button" id="btn-pf-sell-submit" class="btn-neon-action" onclick="submitSellLot()">Confirm Sale</button>
+            <button type="button" class="btn-secondary-outline" onclick="cancelSellLot()">Cancel</button>
+          </div>
+        </div>
+
+        <div class="pane-sub-header">
+          <span class="pane-sub-title">Open Holdings</span>
+          <button type="button" class="btn-pane-refresh" onclick="loadPortfolio()">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+
+        <div id="pf-holdings-list" class="rules-card-container">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- Tab 2: Add / Edit Holding -->
+      <div id="pane-pf-add" class="drawer-pane">
+        <div id="pf-edit-banner" style="display: none; align-items: center; justify-content: space-between; padding: 0.5rem 0.75rem; border-radius: 0.375rem; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.45); font-size: 0.78rem;">
+          <div style="display: flex; align-items: center; gap: 0.4rem; color: #fbbf24; font-weight: 600;">
+            <span>Editing Lot:</span>
+            <code id="pf-editing-id-label" style="font-family: var(--font-mono); font-size: 0.74rem;">--</code>
+          </div>
+          <button type="button" class="btn-rule-btn" style="flex: 0 0 auto; padding: 0.2rem 0.55rem; font-size: 0.7rem; border-color: rgba(245, 158, 11, 0.5); color: #fbbf24;" onclick="cancelPortfolioEdit()">Cancel</button>
+        </div>
+
+        <div class="cyber-form-group">
+          <label class="cyber-label" for="pf-symbol-input">Stock Symbol</label>
+          <div class="cyber-input-wrap">
+            <div class="pf-search-wrap">
+              <input type="text" id="pf-symbol-input" class="cyber-input mono-num" placeholder="e.g. TCS.NS, AAPL, RELIANCE.NS" autocomplete="off" spellcheck="false" oninput="handlePortfolioSymbolInput(this.value)">
+              <div id="pf-search-dropdown" class="search-dropdown hidden"></div>
+            </div>
+            <button type="button" class="btn-cyber-ghost" onclick="useActiveSymbolForPortfolio()" title="Pre-fill with currently selected chart symbol">USE ACTIVE</button>
+          </div>
+        </div>
+
+        <div class="live-price-banner">
+          <span class="live-price-banner-lbl">Current Live Price:</span>
+          <span id="pf-current-price" class="live-price-banner-val mono-num">--</span>
+        </div>
+
+        <div class="sell-form-grid">
+          <div class="cyber-form-group">
+            <label class="cyber-label" for="pf-date-input">Buy Date</label>
+            <input type="date" id="pf-date-input" class="cyber-input mono-num">
+          </div>
+          <div class="cyber-form-group">
+            <label class="cyber-label" for="pf-qty-input">Quantity (Optional)</label>
+            <input type="number" id="pf-qty-input" class="cyber-input mono-num" step="any" min="0" placeholder="1">
+          </div>
+        </div>
+
+        <div class="cyber-form-group">
+          <label class="cyber-label" for="pf-price-input">Buy Price (Native Currency)</label>
+          <div class="cyber-input-wrap">
+            <span id="pf-price-currency-badge" class="pf-currency-tag">INR</span>
+            <input type="number" id="pf-price-input" class="cyber-input mono-num" step="any" min="0" placeholder="0.00">
+            <button type="button" class="btn-cyber-ghost" onclick="useLivePriceForPortfolio()" title="Fill with latest live quote price">USE LIVE</button>
+          </div>
+        </div>
+
+        <div class="cyber-form-group">
+          <label class="cyber-label" for="pf-notes-input">Notes (Optional)</label>
+          <input type="text" id="pf-notes-input" class="cyber-input" placeholder="e.g. Core long-term position, earnings dip">
+        </div>
+
+        <button type="button" id="btn-pf-submit" class="btn-neon-action" onclick="submitPortfolioLot()">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Add Holding Lot</span>
+        </button>
+      </div>
+
+      <!-- Tab 3: Realized P&L -->
+      <div id="pane-pf-realized" class="drawer-pane">
+        <div class="pane-sub-header">
+          <span class="pane-sub-title">Realized Trade History</span>
+          <button type="button" class="btn-pane-refresh" onclick="loadPortfolio()">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+
+        <div id="pf-realized-list" class="history-card-container">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </div>
+  </aside>
+
   <!-- Toast Notification Container -->
   <div id="toast-container" class="toast-container"></div>
 
@@ -3622,7 +4223,17 @@
       telegramConfig: { configured: false, enabled: false, chatId: '' },
       alertsDrawerOpen: false,
       activeAlertTab: 'create',
-      editingAlertId: null
+      editingAlertId: null,
+      // Portfolio P&L Tracker State
+      portfolio: {
+        lots: [],
+        realizedTrades: [],
+        expandedSymbols: new Set(),
+        editingLotId: null,
+        sellingLotId: null
+      },
+      portfolioDrawerOpen: false,
+      activePortfolioTab: 'holdings'
     };
 
     // --- DOM Elements ---
@@ -3701,7 +4312,44 @@
       btnSaveTelegram: document.getElementById('btn-save-telegram'),
       btnTestTelegram: document.getElementById('btn-test-telegram'),
       telegramTestResult: document.getElementById('telegram-test-result'),
-      tabTgDot: document.getElementById('tab-tg-dot')
+      tabTgDot: document.getElementById('tab-tg-dot'),
+      // Portfolio Drawer DOM Elements
+      btnPortfolioDrawer: document.getElementById('btn-portfolio-drawer'),
+      headerPortfolioPnl: document.getElementById('header-portfolio-pnl'),
+      portfolioDrawer: document.getElementById('portfolio-drawer'),
+      portfolioDrawerBackdrop: document.getElementById('portfolio-drawer-backdrop'),
+      pfSummaryCurrencyNote: document.getElementById('pf-summary-currency-note'),
+      pfSumInvested: document.getElementById('pf-sum-invested'),
+      pfSumCurrent: document.getElementById('pf-sum-current'),
+      pfSumUnrealized: document.getElementById('pf-sum-unrealized'),
+      pfSumUnrealizedPct: document.getElementById('pf-sum-unrealized-pct'),
+      pfSumDay: document.getElementById('pf-sum-day'),
+      pfSumDayPct: document.getElementById('pf-sum-day-pct'),
+      pfSumRealized: document.getElementById('pf-sum-realized'),
+      pfSumRealizedPct: document.getElementById('pf-sum-realized-pct'),
+      pfTabHoldingsCount: document.getElementById('pf-tab-holdings-count'),
+      pfTabRealizedCount: document.getElementById('pf-tab-realized-count'),
+      pfHoldingsList: document.getElementById('pf-holdings-list'),
+      pfRealizedList: document.getElementById('pf-realized-list'),
+      pfSellPanel: document.getElementById('pf-sell-panel'),
+      pfSellLotLabel: document.getElementById('pf-sell-lot-label'),
+      pfSellQtyInput: document.getElementById('pf-sell-qty-input'),
+      pfSellDateInput: document.getElementById('pf-sell-date-input'),
+      pfSellCurrencyBadge: document.getElementById('pf-sell-currency-badge'),
+      pfSellPriceInput: document.getElementById('pf-sell-price-input'),
+      pfSellPreview: document.getElementById('pf-sell-preview'),
+      btnPfSellSubmit: document.getElementById('btn-pf-sell-submit'),
+      pfEditBanner: document.getElementById('pf-edit-banner'),
+      pfEditingIdLabel: document.getElementById('pf-editing-id-label'),
+      pfSymbolInput: document.getElementById('pf-symbol-input'),
+      pfSearchDropdown: document.getElementById('pf-search-dropdown'),
+      pfCurrentPrice: document.getElementById('pf-current-price'),
+      pfDateInput: document.getElementById('pf-date-input'),
+      pfQtyInput: document.getElementById('pf-qty-input'),
+      pfPriceCurrencyBadge: document.getElementById('pf-price-currency-badge'),
+      pfPriceInput: document.getElementById('pf-price-input'),
+      pfNotesInput: document.getElementById('pf-notes-input'),
+      btnPfSubmit: document.getElementById('btn-pf-submit')
     };
 
     // --- Currency & Timezone Utility Functions ---
@@ -3869,6 +4517,7 @@
       if (state.useCanvasFallback) {
         renderFallbackCanvas();
       }
+      renderPortfolioSummaryAndOpenDrawer();
       const activeCurr = getActiveCurrency(state.activeSymbol);
       showToast(`Currency: ${state.currencyMode.toUpperCase()} (${activeCurr})`, 'info');
     }
@@ -4749,6 +5398,7 @@
           dom.alertCurrentPrice.textContent = formatCurrency(quote.price, symbol);
         }
       }
+      renderPortfolioSummaryAndOpenDrawer();
     }
 
     function renderRow(q, oldPrice) {
@@ -4993,6 +5643,7 @@
         if (state.activeSymbol) {
           renderActiveSymbolHero(state.quotes.get(state.activeSymbol) || { symbol: state.activeSymbol });
         }
+        renderPortfolioSummaryAndOpenDrawer();
       } catch (e) {
         console.warn('Could not fetch symbol statuses', e);
       }
@@ -5218,6 +5869,9 @@
 
     // --- Drawer Visibility & Tab Switching ---
     function openAlertsDrawer(targetTab = null) {
+      if (state.portfolioDrawerOpen) {
+        closePortfolioDrawer();
+      }
       state.alertsDrawerOpen = true;
       if (dom.alertsDrawer) dom.alertsDrawer.classList.add('open');
       if (dom.alertsDrawerBackdrop) dom.alertsDrawerBackdrop.classList.add('open');
@@ -5249,18 +5903,23 @@
 
     function switchAlertTab(tabName) {
       state.activeAlertTab = tabName;
-      document.querySelectorAll('.drawer-tab').forEach(b => {
+      if (!dom.alertsDrawer) return;
+      dom.alertsDrawer.querySelectorAll('.drawer-tab').forEach(b => {
         b.classList.toggle('active', b.getAttribute('data-tab') === tabName);
       });
-      document.querySelectorAll('.drawer-pane').forEach(p => {
+      dom.alertsDrawer.querySelectorAll('.drawer-pane').forEach(p => {
         p.classList.toggle('active', p.id === `pane-alert-${tabName}`);
       });
     }
 
-    // Close on Escape key
+    // Close open slide-over drawers on Escape key
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && state.alertsDrawerOpen) {
+      if (e.key !== 'Escape') return;
+      if (state.alertsDrawerOpen) {
         closeAlertsDrawer();
+      }
+      if (state.portfolioDrawerOpen) {
+        closePortfolioDrawer();
       }
     });
 
@@ -5874,6 +6533,7 @@
         const data = await res.json();
         if (data && data.rates) {
           state.fxRates = data;
+          renderPortfolioSummaryAndOpenDrawer();
         }
       } catch (e) {
         console.warn('Could not fetch FX rates:', e);
@@ -6251,6 +6911,1029 @@
       }
     });
 
+    // =========================================================
+    // PORTFOLIO P&L ENGINE & SLIDE-OVER DRAWER CONTROLLER
+    // =========================================================
+    function todayIsoDate() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function formatCurrencyInCode(val, currCode) {
+      if (val == null || !Number.isFinite(Number(val))) return '--';
+      const curr = currCode || state.userLocalCurrency || 'USD';
+      const symbolChar = CURRENCY_SYMBOLS[curr] || (curr + ' ');
+      return symbolChar + ' ' + Number(val).toLocaleString(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatSignedCurrencyInCode(val, currCode) {
+      if (val == null || !Number.isFinite(Number(val))) return '--';
+      const num = Number(val);
+      const curr = currCode || state.userLocalCurrency || 'USD';
+      const symbolChar = CURRENCY_SYMBOLS[curr] || (curr + ' ');
+      const sign = num > 0 ? '+' : (num < 0 ? '-' : '');
+      return sign + symbolChar + ' ' + Math.abs(num).toLocaleString(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatSignedPercent(pct) {
+      if (pct == null || !Number.isFinite(Number(pct))) return '--';
+      const num = Number(pct);
+      const sign = num > 0 ? '+' : '';
+      return `${sign}${num.toFixed(2)}%`;
+    }
+
+    function getPnlColorClass(val) {
+      if (val == null || !Number.isFinite(Number(val))) return 'pnl-flat';
+      if (val > 0.0001) return 'pnl-up';
+      if (val < -0.0001) return 'pnl-down';
+      return 'pnl-flat';
+    }
+
+    function formatQuantity(qty) {
+      if (qty == null || !Number.isFinite(Number(qty))) return '--';
+      const num = Number(qty);
+      return Number.isInteger(num) ? num.toLocaleString() : num.toLocaleString(undefined, { maximumFractionDigits: 4 });
+    }
+
+    function computePortfolioMetrics() {
+      const lots = Array.isArray(state.portfolio.lots) ? state.portfolio.lots : [];
+      const realizedTrades = Array.isArray(state.portfolio.realizedTrades) ? state.portfolio.realizedTrades : [];
+
+      const nativeCurrencies = new Set();
+      lots.forEach(l => {
+        if (l && l.symbol) nativeCurrencies.add(getNativeCurrency(l.symbol.toUpperCase()));
+      });
+      realizedTrades.forEach(t => {
+        if (t && t.symbol) nativeCurrencies.add(getNativeCurrency(t.symbol.toUpperCase()));
+      });
+
+      let summaryCurrency = state.userLocalCurrency;
+      if (state.currencyMode !== 'local' && nativeCurrencies.size === 1) {
+        summaryCurrency = Array.from(nativeCurrencies)[0];
+      }
+
+      const bySymbol = new Map();
+      let totalInvestedSummary = 0;
+      let totalCurrentSummary = 0;
+      let liveInvestedSummary = 0;
+      let hasAnyLive = false;
+      let totalDayPnlSummary = 0;
+      let totalDayBaseSummary = 0;
+      let hasAnyDayPnl = false;
+
+      lots.forEach(lot => {
+        if (!lot || !lot.symbol) return;
+        const sym = lot.symbol.toUpperCase();
+        const qty = Number(lot.quantity);
+        const buyPrice = Number(lot.buyPrice);
+        if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(buyPrice) || buyPrice <= 0) return;
+
+        const nativeCurr = getNativeCurrency(sym);
+        const fxToSummary = getFxRate(nativeCurr, summaryCurrency);
+        const quote = state.quotes.get(sym);
+        const hasLive = quote != null && quote.price != null && Number.isFinite(Number(quote.price)) && Number(quote.price) > 0;
+        const livePriceNative = hasLive ? Number(quote.price) : null;
+
+        const prevCloseRaw = state.previousCloses.get(sym);
+        const hasPrevClose = prevCloseRaw != null && Number.isFinite(Number(prevCloseRaw)) && Number(prevCloseRaw) > 0;
+        const prevCloseNative = hasPrevClose ? Number(prevCloseRaw) : null;
+
+        const investedNative = qty * buyPrice;
+        const currentValueNative = hasLive ? qty * livePriceNative : null;
+        const unrealizedPnlNative = hasLive ? (currentValueNative - investedNative) : null;
+        const unrealizedPct = (hasLive && investedNative > 0) ? (unrealizedPnlNative / investedNative) * 100 : null;
+        const dayPnlNative = (hasLive && hasPrevClose) ? (livePriceNative - prevCloseNative) * qty : null;
+        const dayPct = (hasLive && hasPrevClose) ? ((livePriceNative - prevCloseNative) / prevCloseNative) * 100 : null;
+
+        totalInvestedSummary += investedNative * fxToSummary;
+        if (hasLive) {
+          hasAnyLive = true;
+          liveInvestedSummary += investedNative * fxToSummary;
+          totalCurrentSummary += currentValueNative * fxToSummary;
+        }
+        if (dayPnlNative != null) {
+          hasAnyDayPnl = true;
+          totalDayPnlSummary += dayPnlNative * fxToSummary;
+          totalDayBaseSummary += (prevCloseNative * qty) * fxToSummary;
+        }
+
+        if (!bySymbol.has(sym)) {
+          bySymbol.set(sym, {
+            symbol: sym,
+            nativeCurrency: nativeCurr,
+            totalQuantity: 0,
+            investedNative: 0,
+            avgBuyPriceNative: 0,
+            livePriceNative: livePriceNative,
+            prevCloseNative: prevCloseNative,
+            currentValueNative: null,
+            unrealizedPnlNative: null,
+            unrealizedPct: null,
+            dayPnlNative: null,
+            dayPct: null,
+            lots: []
+          });
+        }
+
+        const group = bySymbol.get(sym);
+        group.totalQuantity += qty;
+        group.investedNative += investedNative;
+        group.lots.push({
+          id: lot.id,
+          symbol: sym,
+          quantity: qty,
+          buyPrice: buyPrice,
+          buyDate: lot.buyDate || '',
+          notes: lot.notes || '',
+          investedNative,
+          livePriceNative,
+          currentValueNative,
+          unrealizedPnlNative,
+          unrealizedPct,
+          dayPnlNative,
+          dayPct
+        });
+      });
+
+      const holdings = [];
+      bySymbol.forEach(group => {
+        group.avgBuyPriceNative = group.totalQuantity > 0 ? (group.investedNative / group.totalQuantity) : 0;
+        if (group.livePriceNative != null) {
+          group.currentValueNative = group.totalQuantity * group.livePriceNative;
+          group.unrealizedPnlNative = group.currentValueNative - group.investedNative;
+          group.unrealizedPct = group.investedNative > 0 ? (group.unrealizedPnlNative / group.investedNative) * 100 : null;
+          if (group.prevCloseNative != null) {
+            group.dayPnlNative = (group.livePriceNative - group.prevCloseNative) * group.totalQuantity;
+            group.dayPct = ((group.livePriceNative - group.prevCloseNative) / group.prevCloseNative) * 100;
+          }
+        }
+        group.lots.sort((a, b) => String(b.buyDate).localeCompare(String(a.buyDate)));
+        holdings.push(group);
+      });
+      holdings.sort((a, b) => a.symbol.localeCompare(b.symbol));
+
+      let totalRealizedSummary = 0;
+      let totalRealizedCostSummary = 0;
+      realizedTrades.forEach(trade => {
+        if (!trade || !trade.symbol) return;
+        const sym = trade.symbol.toUpperCase();
+        const fxToSummary = getFxRate(getNativeCurrency(sym), summaryCurrency);
+        const realizedNative = Number(trade.realizedPnl) || 0;
+        const costNative = (Number(trade.buyPrice) || 0) * (Number(trade.quantity) || 0);
+        totalRealizedSummary += realizedNative * fxToSummary;
+        totalRealizedCostSummary += costNative * fxToSummary;
+      });
+      const totalRealizedPct = totalRealizedCostSummary > 0 ? (totalRealizedSummary / totalRealizedCostSummary) * 100 : null;
+
+      const totalUnrealizedPnl = hasAnyLive ? (totalCurrentSummary - liveInvestedSummary) : null;
+      const totalUnrealizedPct = (hasAnyLive && liveInvestedSummary > 0) ? (totalUnrealizedPnl / liveInvestedSummary) * 100 : null;
+      const totalDayPct = (hasAnyDayPnl && totalDayBaseSummary > 0) ? (totalDayPnlSummary / totalDayBaseSummary) * 100 : null;
+
+      return {
+        summaryCurrency,
+        isMixedCurrency: nativeCurrencies.size > 1,
+        hasOpenLots: holdings.length > 0,
+        hasRealizedTrades: realizedTrades.length > 0,
+        totalInvested: holdings.length > 0 ? totalInvestedSummary : 0,
+        totalCurrentValue: (holdings.length > 0 && hasAnyLive) ? totalCurrentSummary : null,
+        totalUnrealizedPnl: (holdings.length > 0 && hasAnyLive) ? totalUnrealizedPnl : null,
+        totalUnrealizedPct: (holdings.length > 0 && hasAnyLive) ? totalUnrealizedPct : null,
+        totalDayPnl: (holdings.length > 0 && hasAnyDayPnl) ? totalDayPnlSummary : null,
+        totalDayPct: (holdings.length > 0 && hasAnyDayPnl) ? totalDayPct : null,
+        totalRealizedPnl: realizedTrades.length > 0 ? totalRealizedSummary : 0,
+        totalRealizedPct,
+        holdings,
+        realizedTrades
+      };
+    }
+
+    function computePortfolioSummary() {
+      return computePortfolioMetrics();
+    }
+
+    function openPortfolioDrawer(targetTab = null) {
+      if (state.alertsDrawerOpen) {
+        closeAlertsDrawer();
+      }
+      state.portfolioDrawerOpen = true;
+      if (dom.portfolioDrawer) dom.portfolioDrawer.classList.add('open');
+      if (dom.portfolioDrawerBackdrop) dom.portfolioDrawerBackdrop.classList.add('open');
+      if (dom.btnPortfolioDrawer) dom.btnPortfolioDrawer.classList.add('active');
+
+      if (targetTab) {
+        switchPortfolioTab(targetTab);
+      }
+      if (dom.pfDateInput && !dom.pfDateInput.value) {
+        dom.pfDateInput.value = todayIsoDate();
+      }
+      if (!state.portfolio.editingLotId && dom.pfSymbolInput && !dom.pfSymbolInput.value) {
+        useActiveSymbolForPortfolio();
+      }
+      renderPortfolio();
+      loadPortfolio();
+    }
+
+    function closePortfolioDrawer() {
+      state.portfolioDrawerOpen = false;
+      if (dom.portfolioDrawer) dom.portfolioDrawer.classList.remove('open');
+      if (dom.portfolioDrawerBackdrop) dom.portfolioDrawerBackdrop.classList.remove('open');
+      if (dom.btnPortfolioDrawer) dom.btnPortfolioDrawer.classList.remove('active');
+      hidePortfolioSearchDropdown();
+    }
+
+    function togglePortfolioDrawer() {
+      if (state.portfolioDrawerOpen) {
+        closePortfolioDrawer();
+      } else {
+        openPortfolioDrawer();
+      }
+    }
+
+    function switchPortfolioTab(tabName) {
+      state.activePortfolioTab = tabName;
+      if (!dom.portfolioDrawer) return;
+      dom.portfolioDrawer.querySelectorAll('.drawer-tab').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-pf-tab') === tabName);
+      });
+      dom.portfolioDrawer.querySelectorAll('.drawer-pane').forEach(p => {
+        p.classList.toggle('active', p.id === `pane-pf-${tabName}`);
+      });
+    }
+
+    async function loadPortfolio() {
+      try {
+        const resp = await fetch('./api/portfolio');
+        if (!resp.ok) return;
+        const data = await resp.json();
+        state.portfolio.lots = Array.isArray(data.lots) ? data.lots : [];
+        state.portfolio.realizedTrades = Array.isArray(data.realizedTrades) ? data.realizedTrades : [];
+        renderPortfolio();
+      } catch (err) {
+        console.warn('Could not load portfolio:', err);
+      }
+    }
+
+    function renderPortfolioHeaderAndBadges(metrics) {
+      if (dom.headerPortfolioPnl) {
+        if (!metrics.hasOpenLots || metrics.totalUnrealizedPnl == null) {
+          dom.headerPortfolioPnl.textContent = '--';
+          dom.headerPortfolioPnl.className = 'header-portfolio-pnl pnl-flat mono-num';
+        } else {
+          const pnlText = formatSignedCurrencyInCode(metrics.totalUnrealizedPnl, metrics.summaryCurrency);
+          const pctText = metrics.totalUnrealizedPct != null ? ` (${formatSignedPercent(metrics.totalUnrealizedPct)})` : '';
+          dom.headerPortfolioPnl.textContent = `${pnlText}${pctText}`;
+          dom.headerPortfolioPnl.className = `header-portfolio-pnl ${getPnlColorClass(metrics.totalUnrealizedPnl)} mono-num`;
+        }
+      }
+      if (dom.pfTabHoldingsCount) {
+        dom.pfTabHoldingsCount.textContent = state.portfolio.lots.length;
+      }
+      if (dom.pfTabRealizedCount) {
+        dom.pfTabRealizedCount.textContent = state.portfolio.realizedTrades.length;
+      }
+    }
+
+    function renderPortfolioSummaryStrip(metrics) {
+      const curr = metrics.summaryCurrency;
+      if (dom.pfSummaryCurrencyNote) {
+        const modeLabel = state.currencyMode === 'local'
+          ? `LOCAL (${curr})`
+          : (metrics.isMixedCurrency ? `MIXED -> ${curr}` : `NATIVE (${curr})`);
+        dom.pfSummaryCurrencyNote.textContent = `SUMMARY: ${modeLabel}`;
+      }
+
+      if (dom.pfSumInvested) {
+        dom.pfSumInvested.textContent = metrics.hasOpenLots ? formatCurrencyInCode(metrics.totalInvested, curr) : '--';
+      }
+      if (dom.pfSumCurrent) {
+        dom.pfSumCurrent.textContent = metrics.totalCurrentValue != null ? formatCurrencyInCode(metrics.totalCurrentValue, curr) : '--';
+      }
+      if (dom.pfSumUnrealized) {
+        const cls = getPnlColorClass(metrics.totalUnrealizedPnl);
+        dom.pfSumUnrealized.textContent = metrics.totalUnrealizedPnl != null ? formatSignedCurrencyInCode(metrics.totalUnrealizedPnl, curr) : '--';
+        dom.pfSumUnrealized.className = `portfolio-summary-val ${cls} mono-num`;
+        if (dom.pfSumUnrealizedPct) {
+          dom.pfSumUnrealizedPct.textContent = metrics.totalUnrealizedPct != null ? formatSignedPercent(metrics.totalUnrealizedPct) : '--';
+          dom.pfSumUnrealizedPct.className = `portfolio-summary-sub ${cls} mono-num`;
+        }
+      }
+      if (dom.pfSumDay) {
+        const cls = getPnlColorClass(metrics.totalDayPnl);
+        dom.pfSumDay.textContent = metrics.totalDayPnl != null ? formatSignedCurrencyInCode(metrics.totalDayPnl, curr) : '--';
+        dom.pfSumDay.className = `portfolio-summary-val ${cls} mono-num`;
+        if (dom.pfSumDayPct) {
+          dom.pfSumDayPct.textContent = metrics.totalDayPct != null ? formatSignedPercent(metrics.totalDayPct) : '--';
+          dom.pfSumDayPct.className = `portfolio-summary-sub ${cls} mono-num`;
+        }
+      }
+      if (dom.pfSumRealized) {
+        const cls = metrics.hasRealizedTrades ? getPnlColorClass(metrics.totalRealizedPnl) : 'pnl-flat';
+        dom.pfSumRealized.textContent = metrics.hasRealizedTrades ? formatSignedCurrencyInCode(metrics.totalRealizedPnl, curr) : '--';
+        dom.pfSumRealized.className = `portfolio-summary-val ${cls} mono-num`;
+        if (dom.pfSumRealizedPct) {
+          dom.pfSumRealizedPct.textContent = metrics.totalRealizedPct != null ? formatSignedPercent(metrics.totalRealizedPct) : '--';
+          dom.pfSumRealizedPct.className = `portfolio-summary-sub ${cls} mono-num`;
+        }
+      }
+    }
+
+    function formatSymbolDisplayAmount(nativeVal, symbol, signed = false) {
+      if (nativeVal == null || !Number.isFinite(Number(nativeVal))) return '--';
+      const targetCurr = state.currencyMode === 'local' ? state.userLocalCurrency : getNativeCurrency(symbol);
+      const fx = getFxRate(getNativeCurrency(symbol), targetCurr);
+      const converted = Number(nativeVal) * fx;
+      return signed ? formatSignedCurrencyInCode(converted, targetCurr) : formatCurrencyInCode(converted, targetCurr);
+    }
+
+    function renderPortfolioHoldings(metrics) {
+      if (!dom.pfHoldingsList) return;
+      if (!metrics.holdings || metrics.holdings.length === 0) {
+        dom.pfHoldingsList.innerHTML = `
+          <div class="empty-state-card">
+            <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+            </svg>
+            <div class="empty-state-text">No open holdings yet. Add a holding lot to track live multi-currency P&amp;L.</div>
+            <button type="button" class="btn-cyber-ghost" onclick="switchPortfolioTab('add')">+ Add First Holding</button>
+          </div>
+        `;
+        return;
+      }
+
+      const cardsHtml = metrics.holdings.map(group => {
+        const isExpanded = state.portfolio.expandedSymbols.has(group.symbol);
+        const safeSym = escapeHtml(group.symbol);
+        const safeCurr = escapeHtml(group.nativeCurrency);
+        const companyName = state.companyNames.get(group.symbol) || '';
+        const unrlCls = getPnlColorClass(group.unrealizedPnlNative);
+        const dayCls = getPnlColorClass(group.dayPnlNative);
+
+        const lotsHtml = isExpanded ? `
+          <div class="lot-sublist">
+            ${group.lots.map(lot => {
+              const lotUnrlCls = getPnlColorClass(lot.unrealizedPnlNative);
+              const safeLotId = escapeHtml(lot.id);
+              const safeBuyDate = escapeHtml(lot.buyDate || '--');
+              const safeNotes = escapeHtml(lot.notes || '');
+              return `
+                <div class="lot-row" data-lot-id="${safeLotId}">
+                  <div class="lot-row-top">
+                    <span class="mono-num" style="color: var(--text-main); font-weight: 600;">${safeBuyDate} &bull; Qty ${formatQuantity(lot.quantity)}</span>
+                    <span class="mono-num ${lotUnrlCls}" style="font-weight: 700;">
+                      ${lot.unrealizedPnlNative != null ? `${formatSymbolDisplayAmount(lot.unrealizedPnlNative, group.symbol, true)} (${formatSignedPercent(lot.unrealizedPct)})` : '--'}
+                    </span>
+                  </div>
+                  <div class="lot-row-meta">
+                    <span>Buy: ${formatSymbolDisplayAmount(lot.buyPrice, group.symbol)}</span>
+                    <span>Cost: ${formatSymbolDisplayAmount(lot.investedNative, group.symbol)}</span>
+                    <span>Cur: ${formatSymbolDisplayAmount(lot.currentValueNative, group.symbol)}</span>
+                  </div>
+                  ${safeNotes ? `<div class="lot-notes-text">${safeNotes}</div>` : ''}
+                  <div class="lot-actions-row">
+                    <button type="button" class="btn-rule-btn btn-lot-sell" data-pf-action="sell" data-lot-id="${safeLotId}">Sell</button>
+                    <button type="button" class="btn-rule-btn" data-pf-action="edit" data-lot-id="${safeLotId}">Edit</button>
+                    <button type="button" class="btn-rule-btn delete" data-pf-action="delete-lot" data-lot-id="${safeLotId}" title="Delete lot">Delete</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : '';
+
+        return `
+          <div class="portfolio-stock-card ${isExpanded ? 'expanded' : ''}" data-symbol="${safeSym}">
+            <div class="portfolio-stock-header" data-pf-action="toggle-symbol" data-symbol="${safeSym}">
+              <div class="portfolio-stock-title-wrap">
+                <svg class="portfolio-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+                <div>
+                  <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
+                    <span class="rule-symbol-badge">${safeSym}</span>
+                    <span class="portfolio-lot-count-pill">${group.lots.length} ${group.lots.length === 1 ? 'lot' : 'lots'} &bull; ${safeCurr}</span>
+                  </div>
+                  ${companyName ? `<div style="font-size: 0.68rem; color: var(--text-dim); margin-top: 0.1rem;">${escapeHtml(companyName)}</div>` : ''}
+                </div>
+              </div>
+              <div class="portfolio-stock-pnl-right">
+                <span class="mono-num ${unrlCls}" style="font-size: 0.84rem; font-weight: 700;">
+                  ${group.unrealizedPnlNative != null ? formatSymbolDisplayAmount(group.unrealizedPnlNative, group.symbol, true) : '--'}
+                </span>
+                <span class="mono-num ${unrlCls}" style="font-size: 0.7rem; font-weight: 600;">
+                  ${group.unrealizedPct != null ? formatSignedPercent(group.unrealizedPct) : '--'}
+                </span>
+              </div>
+            </div>
+
+            <div class="portfolio-stock-metrics-grid">
+              <div class="pf-metric-cell">
+                <span class="pf-metric-lbl">Total Qty</span>
+                <span class="pf-metric-val mono-num">${formatQuantity(group.totalQuantity)}</span>
+              </div>
+              <div class="pf-metric-cell">
+                <span class="pf-metric-lbl">Avg Buy</span>
+                <span class="pf-metric-val mono-num">${formatSymbolDisplayAmount(group.avgBuyPriceNative, group.symbol)}</span>
+              </div>
+              <div class="pf-metric-cell">
+                <span class="pf-metric-lbl">Live Price</span>
+                <span class="pf-metric-val mono-num">${formatSymbolDisplayAmount(group.livePriceNative, group.symbol)}</span>
+              </div>
+              <div class="pf-metric-cell">
+                <span class="pf-metric-lbl">Day's P&amp;L</span>
+                <span class="pf-metric-val mono-num ${dayCls}">
+                  ${group.dayPnlNative != null ? formatSymbolDisplayAmount(group.dayPnlNative, group.symbol, true) : '--'}
+                </span>
+              </div>
+            </div>
+
+            ${lotsHtml}
+          </div>
+        `;
+      }).join('');
+
+      dom.pfHoldingsList.innerHTML = cardsHtml;
+    }
+
+    function renderPortfolioRealized(metrics) {
+      if (!dom.pfRealizedList) return;
+      const trades = (metrics.realizedTrades || []).slice().sort((a, b) => (b.closedAtEpochMs || 0) - (a.closedAtEpochMs || 0));
+      if (trades.length === 0) {
+        dom.pfRealizedList.innerHTML = `
+          <div class="empty-state-card">
+            <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+            </svg>
+            <div class="empty-state-text">No realized trades yet. Sell all or part of an open lot to record realized P&amp;L.</div>
+          </div>
+        `;
+        return;
+      }
+
+      dom.pfRealizedList.innerHTML = trades.map(trade => {
+        const sym = (trade.symbol || '').toUpperCase();
+        const safeSym = escapeHtml(sym);
+        const safeId = escapeHtml(trade.id);
+        const safeBuyDate = escapeHtml(trade.buyDate || '--');
+        const safeSellDate = escapeHtml(trade.sellDate || '--');
+        const pnlCls = getPnlColorClass(trade.realizedPnl);
+
+        return `
+          <div class="history-card" data-realized-id="${safeId}">
+            <div class="history-card-top">
+              <div class="rule-symbol-wrap">
+                <span class="rule-symbol-badge">${safeSym}</span>
+                <span class="portfolio-lot-count-pill">Qty ${formatQuantity(trade.quantity)}</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.45rem;">
+                <span class="history-time">${safeBuyDate} &rarr; ${safeSellDate}</span>
+                <button type="button" class="btn-rule-btn delete" data-pf-action="delete-realized" data-realized-id="${safeId}" title="Delete realized trade">&times;</button>
+              </div>
+            </div>
+            <div class="history-card-body">
+              <div class="history-prices">
+                <span>${formatSymbolDisplayAmount(trade.buyPrice, sym)} &rarr; ${formatSymbolDisplayAmount(trade.sellPrice, sym)}</span>
+              </div>
+              <div class="mono-num ${pnlCls}" style="font-size: 0.85rem; font-weight: 700;">
+                ${formatSymbolDisplayAmount(trade.realizedPnl, sym, true)} (${formatSignedPercent(trade.realizedPnlPct)})
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPortfolio() {
+      const metrics = computePortfolioMetrics();
+      renderPortfolioHeaderAndBadges(metrics);
+      if (!state.portfolioDrawerOpen) return;
+      renderPortfolioSummaryStrip(metrics);
+      renderPortfolioHoldings(metrics);
+      renderPortfolioRealized(metrics);
+      refreshPortfolioLivePriceBanner();
+      if (state.portfolio.sellingLotId) {
+        updateSellPreview();
+      }
+    }
+
+    function renderPortfolioSummaryAndOpenDrawer() {
+      const metrics = computePortfolioMetrics();
+      renderPortfolioHeaderAndBadges(metrics);
+      if (!state.portfolioDrawerOpen) return;
+      renderPortfolioSummaryStrip(metrics);
+      renderPortfolioHoldings(metrics);
+      renderPortfolioRealized(metrics);
+      refreshPortfolioLivePriceBanner();
+      if (state.portfolio.sellingLotId) {
+        updateSellPreview();
+      }
+    }
+
+    function togglePortfolioSymbolExpand(symbol) {
+      const sym = (symbol || '').toUpperCase();
+      if (!sym) return;
+      if (state.portfolio.expandedSymbols.has(sym)) {
+        state.portfolio.expandedSymbols.delete(sym);
+      } else {
+        state.portfolio.expandedSymbols.add(sym);
+      }
+      renderPortfolio();
+    }
+
+    function refreshPortfolioLivePriceBanner() {
+      if (!dom.pfSymbolInput) return;
+      const sym = (dom.pfSymbolInput.value || '').trim().toUpperCase();
+      const nativeCurr = sym ? getNativeCurrency(sym) : (state.userLocalCurrency || 'INR');
+      if (dom.pfPriceCurrencyBadge) {
+        dom.pfPriceCurrencyBadge.textContent = nativeCurr;
+      }
+      if (dom.pfCurrentPrice) {
+        const quote = sym ? state.quotes.get(sym) : null;
+        const hasLive = quote != null && quote.price != null && Number.isFinite(Number(quote.price)) && Number(quote.price) > 0;
+        dom.pfCurrentPrice.textContent = hasLive ? formatCurrency(quote.price, sym, true) : '--';
+      }
+    }
+
+    function handlePortfolioSymbolInput(val) {
+      refreshPortfolioLivePriceBanner();
+      schedulePortfolioSearch(val);
+    }
+
+    function useActiveSymbolForPortfolio() {
+      const sym = state.activeSymbol || (state.subscribedSymbols.size > 0 ? Array.from(state.subscribedSymbols)[0] : 'RELIANCE.NS');
+      if (dom.pfSymbolInput) {
+        dom.pfSymbolInput.value = sym;
+      }
+      refreshPortfolioLivePriceBanner();
+    }
+
+    function useLivePriceForPortfolio() {
+      const sym = (dom.pfSymbolInput ? dom.pfSymbolInput.value : '').trim().toUpperCase();
+      if (!sym) {
+        showToast('Enter a stock symbol first', 'warning');
+        return;
+      }
+      const quote = state.quotes.get(sym);
+      if (!quote || quote.price == null || !Number.isFinite(Number(quote.price)) || Number(quote.price) <= 0) {
+        showToast(`No live quote available yet for ${escapeHtml(sym)}`, 'warning');
+        return;
+      }
+      if (dom.pfPriceInput) {
+        dom.pfPriceInput.value = Number(quote.price).toFixed(2);
+      }
+    }
+
+    async function submitPortfolioLot() {
+      const sym = (dom.pfSymbolInput ? dom.pfSymbolInput.value : '').trim().toUpperCase();
+      const buyPriceRaw = dom.pfPriceInput ? parseFloat(dom.pfPriceInput.value) : NaN;
+      const qtyStr = dom.pfQtyInput ? dom.pfQtyInput.value.trim() : '';
+      const buyDate = dom.pfDateInput ? dom.pfDateInput.value.trim() : '';
+      const notes = dom.pfNotesInput ? dom.pfNotesInput.value.trim() : '';
+
+      if (!sym) {
+        showToast('Please enter a valid stock symbol', 'error');
+        return;
+      }
+      if (!Number.isFinite(buyPriceRaw) || buyPriceRaw <= 0) {
+        showToast('Please enter a positive buy price', 'error');
+        return;
+      }
+
+      const payload = {
+        symbol: sym,
+        buyPrice: buyPriceRaw,
+        notes: notes
+      };
+      if (buyDate) {
+        payload.buyDate = buyDate;
+      }
+      if (qtyStr !== '') {
+        const qtyVal = parseFloat(qtyStr);
+        if (!Number.isFinite(qtyVal) || qtyVal <= 0) {
+          showToast('Quantity must be a positive number', 'error');
+          return;
+        }
+        payload.quantity = qtyVal;
+      }
+
+      const isEdit = !!state.portfolio.editingLotId;
+      if (isEdit) {
+        payload.id = state.portfolio.editingLotId;
+      }
+
+      if (dom.btnPfSubmit) dom.btnPfSubmit.disabled = true;
+      try {
+        const endpoint = isEdit ? './api/portfolio/lots/update' : './api/portfolio/lots/create';
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(data.error || `HTTP ${resp.status}`);
+        }
+
+        const wasSubscribed = state.subscribedSymbols.has(sym);
+        cancelPortfolioEdit(false);
+        if (dom.pfPriceInput) dom.pfPriceInput.value = '';
+        if (dom.pfQtyInput) dom.pfQtyInput.value = '';
+        if (dom.pfNotesInput) dom.pfNotesInput.value = '';
+        if (dom.pfDateInput) dom.pfDateInput.value = todayIsoDate();
+
+        state.portfolio.expandedSymbols.add(sym);
+        await loadPortfolio();
+        switchPortfolioTab('holdings');
+
+        if (!wasSubscribed) {
+          await loadSymbols();
+          loadSymbolStatuses();
+        }
+        showToast(isEdit ? `Updated holding lot for ${escapeHtml(sym)}` : `Added holding lot for ${escapeHtml(sym)}`, 'success');
+      } catch (err) {
+        showToast(`Portfolio save failed: ${escapeHtml(err.message || 'Unknown error')}`, 'error');
+      } finally {
+        if (dom.btnPfSubmit) dom.btnPfSubmit.disabled = false;
+      }
+    }
+
+    function startEditLot(id) {
+      const lot = (state.portfolio.lots || []).find(l => l.id === id);
+      if (!lot) {
+        showToast('Holding lot not found', 'error');
+        return;
+      }
+      state.portfolio.editingLotId = lot.id;
+      if (dom.pfSymbolInput) dom.pfSymbolInput.value = lot.symbol;
+      if (dom.pfDateInput) dom.pfDateInput.value = lot.buyDate || todayIsoDate();
+      if (dom.pfPriceInput) dom.pfPriceInput.value = Number(lot.buyPrice).toFixed(2);
+      if (dom.pfQtyInput) dom.pfQtyInput.value = String(lot.quantity);
+      if (dom.pfNotesInput) dom.pfNotesInput.value = lot.notes || '';
+
+      if (dom.pfEditBanner) dom.pfEditBanner.style.display = 'flex';
+      if (dom.pfEditingIdLabel) dom.pfEditingIdLabel.textContent = `${lot.symbol} (${lot.id.substring(0, 8)}...)`;
+
+      const addTabBtn = document.getElementById('tab-btn-portfolio-add');
+      if (addTabBtn) addTabBtn.querySelector('span').textContent = 'Edit Holding';
+      if (dom.btnPfSubmit) {
+        dom.btnPfSubmit.innerHTML = `
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span>Update Holding Lot</span>
+        `;
+      }
+
+      refreshPortfolioLivePriceBanner();
+      switchPortfolioTab('add');
+    }
+
+    function cancelPortfolioEdit(resetFields = true) {
+      state.portfolio.editingLotId = null;
+      if (dom.pfEditBanner) dom.pfEditBanner.style.display = 'none';
+      const addTabBtn = document.getElementById('tab-btn-portfolio-add');
+      if (addTabBtn) addTabBtn.querySelector('span').textContent = 'Add Holding';
+      if (dom.btnPfSubmit) {
+        dom.btnPfSubmit.innerHTML = `
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Add Holding Lot</span>
+        `;
+      }
+      if (resetFields) {
+        if (dom.pfPriceInput) dom.pfPriceInput.value = '';
+        if (dom.pfQtyInput) dom.pfQtyInput.value = '';
+        if (dom.pfNotesInput) dom.pfNotesInput.value = '';
+        if (dom.pfDateInput) dom.pfDateInput.value = todayIsoDate();
+      }
+    }
+
+    function openSellLot(id) {
+      const lot = (state.portfolio.lots || []).find(l => l.id === id);
+      if (!lot) {
+        showToast('Holding lot not found', 'error');
+        return;
+      }
+      state.portfolio.sellingLotId = lot.id;
+      const sym = lot.symbol.toUpperCase();
+      const nativeCurr = getNativeCurrency(sym);
+      const quote = state.quotes.get(sym);
+      const hasLive = quote != null && quote.price != null && Number.isFinite(Number(quote.price)) && Number(quote.price) > 0;
+      const defaultPrice = hasLive ? Number(quote.price) : Number(lot.buyPrice);
+
+      if (dom.pfSellLotLabel) {
+        dom.pfSellLotLabel.textContent = `${sym} (Held: ${formatQuantity(lot.quantity)} @ ${formatCurrencyInCode(lot.buyPrice, nativeCurr)})`;
+      }
+      if (dom.pfSellCurrencyBadge) dom.pfSellCurrencyBadge.textContent = nativeCurr;
+      if (dom.pfSellQtyInput) {
+        dom.pfSellQtyInput.value = String(lot.quantity);
+        dom.pfSellQtyInput.max = String(lot.quantity);
+      }
+      if (dom.pfSellPriceInput) dom.pfSellPriceInput.value = defaultPrice.toFixed(2);
+      if (dom.pfSellDateInput) dom.pfSellDateInput.value = todayIsoDate();
+      if (dom.pfSellPanel) dom.pfSellPanel.style.display = 'flex';
+
+      switchPortfolioTab('holdings');
+      updateSellPreview();
+    }
+
+    function cancelSellLot() {
+      state.portfolio.sellingLotId = null;
+      if (dom.pfSellPanel) dom.pfSellPanel.style.display = 'none';
+    }
+
+    function useLivePriceForSell() {
+      const lot = (state.portfolio.lots || []).find(l => l.id === state.portfolio.sellingLotId);
+      if (!lot) return;
+      const quote = state.quotes.get(lot.symbol.toUpperCase());
+      if (!quote || quote.price == null || !Number.isFinite(Number(quote.price)) || Number(quote.price) <= 0) {
+        showToast(`No live quote available yet for ${escapeHtml(lot.symbol)}`, 'warning');
+        return;
+      }
+      if (dom.pfSellPriceInput) {
+        dom.pfSellPriceInput.value = Number(quote.price).toFixed(2);
+      }
+      updateSellPreview();
+    }
+
+    function updateSellPreview() {
+      if (!dom.pfSellPreview) return;
+      const lot = (state.portfolio.lots || []).find(l => l.id === state.portfolio.sellingLotId);
+      if (!lot) {
+        dom.pfSellPreview.textContent = '--';
+        dom.pfSellPreview.className = 'mono-num pnl-flat';
+        return;
+      }
+      const qty = dom.pfSellQtyInput ? parseFloat(dom.pfSellQtyInput.value) : NaN;
+      const sellPrice = dom.pfSellPriceInput ? parseFloat(dom.pfSellPriceInput.value) : NaN;
+      if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(sellPrice) || sellPrice <= 0) {
+        dom.pfSellPreview.textContent = '--';
+        dom.pfSellPreview.className = 'mono-num pnl-flat';
+        return;
+      }
+      const pnlNative = (sellPrice - Number(lot.buyPrice)) * qty;
+      const costNative = Number(lot.buyPrice) * qty;
+      const pct = costNative > 0 ? (pnlNative / costNative) * 100 : null;
+      const curr = getNativeCurrency(lot.symbol.toUpperCase());
+      dom.pfSellPreview.textContent = `${formatSignedCurrencyInCode(pnlNative, curr)} (${formatSignedPercent(pct)})`;
+      dom.pfSellPreview.className = `mono-num ${getPnlColorClass(pnlNative)}`;
+    }
+
+    async function submitSellLot() {
+      const id = state.portfolio.sellingLotId;
+      const lot = (state.portfolio.lots || []).find(l => l.id === id);
+      if (!lot) {
+        showToast('No lot selected for sale', 'error');
+        return;
+      }
+
+      const qty = dom.pfSellQtyInput ? parseFloat(dom.pfSellQtyInput.value) : NaN;
+      const sellPrice = dom.pfSellPriceInput ? parseFloat(dom.pfSellPriceInput.value) : NaN;
+      const sellDate = dom.pfSellDateInput ? dom.pfSellDateInput.value.trim() : '';
+
+      if (!Number.isFinite(qty) || qty <= 0) {
+        showToast('Sell quantity must be positive', 'error');
+        return;
+      }
+      if (qty > Number(lot.quantity) + 1e-9) {
+        showToast('Sell quantity cannot exceed held lot quantity', 'error');
+        return;
+      }
+      if (!Number.isFinite(sellPrice) || sellPrice <= 0) {
+        showToast('Sell price must be positive', 'error');
+        return;
+      }
+
+      if (dom.btnPfSellSubmit) dom.btnPfSellSubmit.disabled = true;
+      try {
+        const resp = await fetch('./api/portfolio/lots/sell', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: lot.id,
+            quantity: qty,
+            sellPrice: sellPrice,
+            sellDate: sellDate || todayIsoDate()
+          })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(data.error || `HTTP ${resp.status}`);
+        }
+        cancelSellLot();
+        await loadPortfolio();
+        const trade = data.realizedTrade;
+        const curr = getNativeCurrency(lot.symbol.toUpperCase());
+        const pnlMsg = trade ? ` (${formatSignedCurrencyInCode(trade.realizedPnl, curr)})` : '';
+        showToast(`Sold ${formatQuantity(qty)} ${escapeHtml(lot.symbol)}${pnlMsg}`, 'success');
+      } catch (err) {
+        showToast(`Sell failed: ${escapeHtml(err.message || 'Unknown error')}`, 'error');
+      } finally {
+        if (dom.btnPfSellSubmit) dom.btnPfSellSubmit.disabled = false;
+      }
+    }
+
+    async function deleteLot(id) {
+      try {
+        const resp = await fetch('./api/portfolio/lots/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(data.error || `HTTP ${resp.status}`);
+        }
+        if (state.portfolio.editingLotId === id) {
+          cancelPortfolioEdit();
+        }
+        if (state.portfolio.sellingLotId === id) {
+          cancelSellLot();
+        }
+        await loadPortfolio();
+        showToast('Holding lot deleted', 'info');
+      } catch (err) {
+        showToast(`Delete failed: ${escapeHtml(err.message || 'Unknown error')}`, 'error');
+      }
+    }
+
+    async function deleteRealizedTrade(id) {
+      try {
+        const resp = await fetch('./api/portfolio/realized/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(data.error || `HTTP ${resp.status}`);
+        }
+        await loadPortfolio();
+        showToast('Realized trade removed', 'info');
+      } catch (err) {
+        showToast(`Delete failed: ${escapeHtml(err.message || 'Unknown error')}`, 'error');
+      }
+    }
+
+    // Delegated click handlers for Holdings and Realized lists (XSS-safe, symbol-safe)
+    if (dom.pfHoldingsList) {
+      dom.pfHoldingsList.addEventListener('click', (e) => {
+        const actionEl = e.target.closest('[data-pf-action]');
+        if (!actionEl) return;
+        const action = actionEl.getAttribute('data-pf-action');
+        if (action === 'toggle-symbol') {
+          togglePortfolioSymbolExpand(actionEl.getAttribute('data-symbol'));
+        } else if (action === 'sell') {
+          openSellLot(actionEl.getAttribute('data-lot-id'));
+        } else if (action === 'edit') {
+          startEditLot(actionEl.getAttribute('data-lot-id'));
+        } else if (action === 'delete-lot') {
+          deleteLot(actionEl.getAttribute('data-lot-id'));
+        }
+      });
+    }
+
+    if (dom.pfRealizedList) {
+      dom.pfRealizedList.addEventListener('click', (e) => {
+        const actionEl = e.target.closest('[data-pf-action="delete-realized"]');
+        if (!actionEl) return;
+        deleteRealizedTrade(actionEl.getAttribute('data-realized-id'));
+      });
+    }
+
+    // --- Portfolio Symbol Autocomplete (reuses ./api/search) ---
+    let pfSearchTimer = null;
+    let pfSearchIndex = -1;
+    let pfSearchResults = [];
+
+    function schedulePortfolioSearch(val) {
+      clearTimeout(pfSearchTimer);
+      const query = (val || '').trim();
+      if (query.length < 2) {
+        hidePortfolioSearchDropdown();
+        return;
+      }
+      pfSearchTimer = setTimeout(() => executePortfolioSearch(query), 220);
+    }
+
+    async function executePortfolioSearch(query) {
+      const dropdown = dom.pfSearchDropdown;
+      if (dropdown) {
+        dropdown.innerHTML = '<div style="padding: 10px 14px; color: #94a3b8; font-size: 0.8rem; text-align: left;">Searching market instruments...</div>';
+        dropdown.classList.remove('hidden');
+      }
+      try {
+        const resp = await fetch(`./api/search?q=${encodeURIComponent(query)}`);
+        if (!resp.ok) {
+          if (dropdown) dropdown.innerHTML = `<div style="padding: 10px 14px; color: #fb7185; font-size: 0.8rem; text-align: left;">Search failed (HTTP ${resp.status})</div>`;
+          return;
+        }
+        const results = await resp.json();
+        renderPortfolioSearchResults(results);
+      } catch (err) {
+        console.warn('Portfolio search failed:', err);
+        if (dropdown) dropdown.innerHTML = '<div style="padding: 10px 14px; color: #fb7185; font-size: 0.8rem; text-align: left;">Search request error</div>';
+      }
+    }
+
+    function renderPortfolioSearchResults(results) {
+      const dropdown = dom.pfSearchDropdown;
+      if (!dropdown) return;
+      dropdown.innerHTML = '';
+      pfSearchResults = Array.isArray(results) ? results : [];
+      pfSearchIndex = -1;
+
+      if (pfSearchResults.length === 0) {
+        dropdown.innerHTML = '<div style="padding: 10px 14px; color: #64748b; font-size: 0.8rem; text-align: left;">No matching stocks found</div>';
+        dropdown.classList.remove('hidden');
+        return;
+      }
+
+      pfSearchResults.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'search-result-item';
+        div.innerHTML = `
+          <div class="search-result-info">
+            <span class="search-result-symbol">${escapeHtml(item.symbol)}</span>
+            <span class="search-result-name">${escapeHtml(item.name || item.symbol)}</span>
+          </div>
+          <span class="search-result-badge">${escapeHtml(item.exchange || 'NSE')}</span>
+        `;
+        div.addEventListener('click', () => selectPortfolioSearchResult(item));
+        dropdown.appendChild(div);
+      });
+      dropdown.classList.remove('hidden');
+    }
+
+    function selectPortfolioSearchResult(item) {
+      hidePortfolioSearchDropdown();
+      if (!item || !item.symbol) return;
+      if (item.name) {
+        state.companyNames.set(item.symbol, item.name);
+      }
+      if (dom.pfSymbolInput) {
+        dom.pfSymbolInput.value = item.symbol;
+      }
+      refreshPortfolioLivePriceBanner();
+    }
+
+    function hidePortfolioSearchDropdown() {
+      const dropdown = dom.pfSearchDropdown;
+      if (dropdown) {
+        dropdown.classList.add('hidden');
+        dropdown.innerHTML = '';
+      }
+      pfSearchResults = [];
+      pfSearchIndex = -1;
+    }
+
+    if (dom.pfSymbolInput) {
+      dom.pfSymbolInput.addEventListener('keydown', (e) => {
+        const dropdown = dom.pfSearchDropdown;
+        if (!dropdown || dropdown.classList.contains('hidden') || pfSearchResults.length === 0) return;
+
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          pfSearchIndex = (pfSearchIndex + 1) % pfSearchResults.length;
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          pfSearchIndex = (pfSearchIndex - 1 + pfSearchResults.length) % pfSearchResults.length;
+        } else if (e.key === 'Enter' && pfSearchIndex >= 0 && pfSearchIndex < pfSearchResults.length) {
+          e.preventDefault();
+          selectPortfolioSearchResult(pfSearchResults[pfSearchIndex]);
+          return;
+        } else if (e.key === 'Escape') {
+          e.stopPropagation();
+          hidePortfolioSearchDropdown();
+          return;
+        } else {
+          return;
+        }
+        const items = dropdown.querySelectorAll('.search-result-item');
+        items.forEach((el, idx) => {
+          el.classList.toggle('active', idx === pfSearchIndex);
+          if (idx === pfSearchIndex) el.scrollIntoView({ block: 'nearest' });
+        });
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.pf-search-wrap')) {
+        hidePortfolioSearchDropdown();
+      }
+    });
+
     window.addEventListener('DOMContentLoaded', () => {
       initChart();
       updateToggleBadges();
@@ -6263,6 +7946,7 @@
       loadFxRates();
       loadSymbols();
       loadAlerts();
+      loadPortfolio();
       connectSse();
       fetchAeronTelemetry();
     });

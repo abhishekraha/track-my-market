@@ -106,6 +106,9 @@ class MarketHttpServerTest {
         assertThat(rootResp.statusCode()).isEqualTo(200);
         assertThat(rootResp.headers().firstValue("Content-Type")).hasValueSatisfying(ct -> assertThat(ct).contains("text/html"));
         assertThat(rootResp.body()).containsIgnoringCase("Track My Market");
+        assertThat(rootResp.body()).contains("btn-portfolio-drawer");
+        assertThat(rootResp.body()).contains("portfolio-drawer");
+        assertThat(rootResp.body()).contains("./api/portfolio");
 
         HttpRequest indexReq = HttpRequest.newBuilder()
             .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/index.html"))
