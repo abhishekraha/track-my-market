@@ -43,19 +43,19 @@ class PortfolioControllerTest {
         String createResp = controller.handleCreateLotJson("""
             {"symbol":"reliance.ns","buyPrice":1425.5,"buyDate":"2026-11-20"}
             """);
-        assertThat(createResp).contains("\"success\":true", "\"symbol\":\"RELIANCE.NS\"", "\"quantity\":1.0000");
+        assertThat(createResp).contains("\"success\":true", "\"symbol\":\"RELIANCE.NS\"", "\"quantity\":1.0");
         String lotId = repository.getAllLots().get(0).id();
 
         String updateResp = controller.handleUpdateLotJson(
             "{\"id\":\"" + lotId + "\",\"quantity\":5,\"buyPrice\":1400.0,\"notes\":\"averaged\"}"
         );
-        assertThat(updateResp).contains("\"quantity\":5.0000", "\"notes\":\"averaged\"");
+        assertThat(updateResp).contains("\"quantity\":5.0", "\"notes\":\"averaged\"");
 
         // Omitted quantity on sell defaults to selling full remaining lot
         String sellResp = controller.handleSellLotJson(
             "{\"id\":\"" + lotId + "\",\"sellPrice\":1500.0,\"sellDate\":\"2026-12-01\"}"
         );
-        assertThat(sellResp).contains("\"success\":true", "\"realizedPnl\":500.0000", "\"remainingLot\":null");
+        assertThat(sellResp).contains("\"success\":true", "\"realizedPnl\":500.0", "\"remainingLot\":null");
         assertThat(repository.getAllLots()).isEmpty();
 
         String tradeId = repository.getRealizedTrades().get(0).id();
@@ -76,8 +76,8 @@ class PortfolioControllerTest {
             "{\"id\":\"" + lotId + "\",\"quantity\":4,\"sellPrice\":4000.0}"
         );
         assertThat(partialSellResp)
-            .contains("\"success\":true", "\"realizedPnl\":800.0000", "\"remainingLot\":{\"id\":\"" + lotId + "\"")
-            .contains("\"quantity\":6.0000", "\"sellDate\":\"" + LocalDate.now() + "\"");
+            .contains("\"success\":true", "\"realizedPnl\":800.0", "\"remainingLot\":{\"id\":\"" + lotId + "\"")
+            .contains("\"quantity\":6.0", "\"sellDate\":\"" + LocalDate.now() + "\"");
 
         String portfolioJson = controller.handleGetPortfolioJson();
         assertThat(portfolioJson).contains("\"symbol\":\"TCS.NS\"", "\"realizedTrades\":[{");
@@ -139,6 +139,50 @@ class PortfolioControllerTest {
         assertThatThrownBy(() -> controller.handleDeleteLotJson("{}"))
             .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> controller.handleDeleteRealizedJson("   "))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("Should create and full-sell a 1.12346 fractional lot without precision rounding error")
+    void shouldCreateAndFullSellFractionalLot() {
+        String createResp = controller.handleCreateLotJson("""
+            {"symbol":"AAPL","quantity":1.12346,"buyPrice":225.12345,"buyDate":"2026-11-15"}
+            """);
+        assertThat(createResp).contains("\"quantity\":1.12346", "\"buyPrice\":225.12345");
+        String lotId = repository.getAllLots().get(0).id();
+
+        String sellResp = controller.handleSellLotJson(
+            "{\"id\":\"" + lotId + "\",\"quantity\":1.12346,\"sellPrice\":235.12345,\"sellDate\":\"2026-12-01\"}"
+        );
+        assertThat(sellResp).contains("\"success\":true", "\"quantity\":1.12346", "\"remainingLot\":null");
+        assertThat(repository.getAllLots()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Should clear notes to empty string on update and reject non-string id, symbol, or notes")
+    void shouldClearNotesOnUpdateAndRejectNonStringFields() {
+        controller.handleCreateLotJson("""
+            {"symbol":"TCS.NS","quantity":2,"buyPrice":3500.0,"notes":"initial note"}
+            """);
+        String lotId = repository.getAllLots().get(0).id();
+
+        String clearedResp = controller.handleUpdateLotJson(
+            "{\"id\":\"" + lotId + "\",\"notes\":\"\"}"
+        );
+        assertThat(clearedResp).contains("\"notes\":\"\"");
+        assertThat(repository.getLot(lotId).notes()).isEqualTo("");
+
+        assertThatThrownBy(() -> controller.handleCreateLotJson("{\"symbol\":123,\"buyPrice\":100}"))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> controller.handleCreateLotJson("{\"symbol\":\"AAPL\",\"buyPrice\":100,\"notes\":999}"))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> controller.handleUpdateLotJson("{\"id\":123,\"buyPrice\":100}"))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> controller.handleUpdateLotJson("{\"id\":\"" + lotId + "\",\"symbol\":[\"TCS.NS\"]}"))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> controller.handleUpdateLotJson("{\"id\":\"" + lotId + "\",\"notes\":42}"))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> controller.handleDeleteLotJson("{\"id\":123}"))
             .isInstanceOf(IllegalArgumentException.class);
     }
 }

@@ -512,7 +512,7 @@ class MarketHttpServerTest {
         assertThat(createResp.statusCode()).isEqualTo(200);
         assertThat(createResp.body()).contains("\"success\":true");
         assertThat(createResp.body()).contains("\"symbol\":\"TCS.NS\"");
-        assertThat(createResp.body()).contains("\"buyPrice\":3500.0000");
+        assertThat(createResp.body()).contains("\"buyPrice\":3500.0");
 
         String createBody = createResp.body();
         int lotIdIdx = createBody.indexOf("\"id\":\"") + 6;
@@ -536,8 +536,8 @@ class MarketHttpServerTest {
         HttpResponse<String> updateResp = client.send(updateReq, HttpResponse.BodyHandlers.ofString());
         assertThat(updateResp.statusCode()).isEqualTo(200);
         assertThat(updateResp.body()).contains("\"success\":true");
-        assertThat(updateResp.body()).contains("\"quantity\":12.0000");
-        assertThat(updateResp.body()).contains("\"buyPrice\":3450.0000");
+        assertThat(updateResp.body()).contains("\"quantity\":12.0");
+        assertThat(updateResp.body()).contains("\"buyPrice\":3450.0");
 
         // 4. POST /api/portfolio/lots/sell partially sells the lot and records realized trade
         String sellLotJson = """
@@ -558,7 +558,7 @@ class MarketHttpServerTest {
         assertThat(sellResp.body()).contains("\"success\":true");
         assertThat(sellResp.body()).contains("\"realizedTrade\":");
         assertThat(sellResp.body()).contains("\"remainingLot\":");
-        assertThat(sellResp.body()).contains("\"quantity\":8.0000");
+        assertThat(sellResp.body()).contains("\"quantity\":8.0");
 
         String sellBody = sellResp.body();
         int rtKeyIdx = sellBody.indexOf("\"realizedTrade\":");

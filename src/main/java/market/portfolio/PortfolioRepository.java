@@ -18,7 +18,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.UnaryOperator;
 
 /**
  * Thread-safe repository managing open holding lots and realized trades
@@ -42,6 +44,10 @@ public class PortfolioRepository implements AutoCloseable {
     private final ConcurrentLinkedDeque<RealizedTrade> realizedTrades = new ConcurrentLinkedDeque<>();
     private final MarketDataProvider provider;
     private final ExecutorService persistenceExecutor;
+    private final Object fileWriteLock = new Object();
+    private volatile boolean closing = false;
+    private long stateVersion = 0L;
+    private long lastWrittenVersion = -1L;
 
     public PortfolioRepository() {
         this(DEFAULT_STORAGE_PATH, null);
@@ -70,6 +76,7 @@ public class PortfolioRepository implements AutoCloseable {
     public synchronized void addLot(HoldingLot lot) {
         Objects.requireNonNull(lot, "lot must not be null");
         lots.put(lot.id(), lot);
+        stateVersion++;
         ensureSubscribed(lot.symbol());
         persistAsync();
     }
@@ -85,16 +92,39 @@ public class PortfolioRepository implements AutoCloseable {
     }
 
     /**
-     * Replaces an existing holding lot (or stores it by ID), ensures symbol subscription,
+     * Replaces an existing holding lot, ensures symbol subscription,
      * and schedules asynchronous persistence.
+     *
+     * @throws IllegalArgumentException if no lot exists with the given ID
      */
     public synchronized void updateLot(HoldingLot updated) {
-        if (updated == null) {
-            return;
+        Objects.requireNonNull(updated, "updated must not be null");
+        updateLot(updated.id(), existing -> updated);
+    }
+
+    /**
+     * Atomically updates an existing holding lot by ID using a merge function under repository synchronization.
+     *
+     * @throws IllegalArgumentException if the lot does not exist or ID is invalid
+     */
+    public synchronized HoldingLot updateLot(String id, UnaryOperator<HoldingLot> updater) {
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("id must not be blank");
         }
-        lots.put(updated.id(), updated);
+        Objects.requireNonNull(updater, "updater must not be null");
+        HoldingLot existing = lots.get(id);
+        if (existing == null) {
+            throw new IllegalArgumentException("Holding lot not found: " + id);
+        }
+        HoldingLot updated = Objects.requireNonNull(updater.apply(existing), "updated lot must not be null");
+        if (!id.equals(updated.id())) {
+            throw new IllegalArgumentException("Updated lot ID mismatch: expected " + id + ", got " + updated.id());
+        }
+        lots.put(id, updated);
+        stateVersion++;
         ensureSubscribed(updated.symbol());
         persistAsync();
+        return updated;
     }
 
     /**
@@ -108,6 +138,7 @@ public class PortfolioRepository implements AutoCloseable {
         }
         boolean removed = lots.remove(id) != null;
         if (removed) {
+            stateVersion++;
             persistAsync();
         }
         return removed;
@@ -191,6 +222,7 @@ public class PortfolioRepository implements AutoCloseable {
         while (realizedTrades.size() > MAX_REALIZED_HISTORY) {
             realizedTrades.pollLast();
         }
+        stateVersion++;
 
         persistAsync();
         return new SellResult(trade, remainingLot);
@@ -214,6 +246,7 @@ public class PortfolioRepository implements AutoCloseable {
         }
         boolean removed = realizedTrades.removeIf(trade -> id.equals(trade.id()));
         if (removed) {
+            stateVersion++;
             persistAsync();
         }
         return removed;
@@ -223,46 +256,62 @@ public class PortfolioRepository implements AutoCloseable {
      * Schedules asynchronous persistence on the virtual-thread executor.
      */
     public void persistAsync() {
-        if (!persistenceExecutor.isShutdown()) {
-            persistenceExecutor.submit(this::persistNow);
+        if (!closing && !persistenceExecutor.isShutdown()) {
+            try {
+                persistenceExecutor.submit(this::persistNow);
+            } catch (RejectedExecutionException ignored) {
+                // Shutdown raced with async persistence submission; flushAndClose() performs a final persistNow().
+            }
         }
     }
 
     /**
-     * Synchronously writes portfolio state to a sibling temp file and atomically replaces storagePath.
+     * Snapshots portfolio state under repository lock and writes atomically to disk under fileWriteLock
+     * so disk I/O does not block in-memory lot operations.
      */
-    public synchronized void persistNow() {
-        try {
-            Path parent = storagePath.getParent();
-            if (parent != null && !Files.exists(parent)) {
-                Files.createDirectories(parent);
+    public void persistNow() {
+        final long version;
+        final String json;
+        synchronized (this) {
+            version = stateVersion;
+            json = PortfolioJsonCodec.serialize(getAllLots(), getRealizedTrades());
+        }
+
+        synchronized (fileWriteLock) {
+            if (version <= lastWrittenVersion && Files.exists(storagePath)) {
+                return;
             }
-
-            String json = PortfolioJsonCodec.serialize(getAllLots(), getRealizedTrades());
-
-            Path fileName = storagePath.getFileName();
-            String tmpName = (fileName != null ? fileName.toString() : "portfolio.json") + ".tmp";
-            Path tmpPath = storagePath.resolveSibling(tmpName);
             try {
-                Files.writeString(
-                    tmpPath,
-                    json,
-                    StandardCharsets.UTF_8,
-                    StandardOpenOption.CREATE,
-                    StandardOpenOption.TRUNCATE_EXISTING,
-                    StandardOpenOption.WRITE
-                );
-
-                try {
-                    Files.move(tmpPath, storagePath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-                } catch (IOException e) {
-                    Files.move(tmpPath, storagePath, StandardCopyOption.REPLACE_EXISTING);
+                Path parent = storagePath.getParent();
+                if (parent != null && !Files.exists(parent)) {
+                    Files.createDirectories(parent);
                 }
-            } finally {
-                Files.deleteIfExists(tmpPath);
+
+                Path fileName = storagePath.getFileName();
+                String tmpName = (fileName != null ? fileName.toString() : "portfolio.json") + ".tmp";
+                Path tmpPath = storagePath.resolveSibling(tmpName);
+                try {
+                    Files.writeString(
+                        tmpPath,
+                        json,
+                        StandardCharsets.UTF_8,
+                        StandardOpenOption.CREATE,
+                        StandardOpenOption.TRUNCATE_EXISTING,
+                        StandardOpenOption.WRITE
+                    );
+
+                    try {
+                        Files.move(tmpPath, storagePath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                    } catch (IOException e) {
+                        Files.move(tmpPath, storagePath, StandardCopyOption.REPLACE_EXISTING);
+                    }
+                    lastWrittenVersion = version;
+                } finally {
+                    Files.deleteIfExists(tmpPath);
+                }
+            } catch (IOException e) {
+                System.err.println("[PortfolioRepository] Failed to persist portfolio to " + storagePath + ": " + e.getMessage());
             }
-        } catch (IOException e) {
-            System.err.println("[PortfolioRepository] Failed to persist portfolio to " + storagePath + ": " + e.getMessage());
         }
     }
 
@@ -294,6 +343,7 @@ public class PortfolioRepository implements AutoCloseable {
                     }
                 }
             }
+            stateVersion++;
         } catch (Exception e) {
             System.err.println("[PortfolioRepository] Failed to load portfolio from " + storagePath + ": " + e.getMessage());
         }
@@ -312,6 +362,7 @@ public class PortfolioRepository implements AutoCloseable {
      * Drains pending asynchronous persistence tasks and performs a final synchronous flush.
      */
     public void flushAndClose() {
+        closing = true;
         persistenceExecutor.shutdown();
         try {
             if (!persistenceExecutor.awaitTermination(2, TimeUnit.SECONDS)) {

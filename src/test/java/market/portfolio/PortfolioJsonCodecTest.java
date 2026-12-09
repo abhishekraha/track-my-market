@@ -54,17 +54,47 @@ class PortfolioJsonCodecTest {
         RealizedTrade trade = new RealizedTrade("tr-1", "lot-0", "INFY.NS", 2.0, 1000.0, "2026-09-01", 1100.0, "2026-10-01", 200.0, 10.0, 300L);
 
         String lotJson = PortfolioJsonCodec.serializeLot(lot);
-        assertThat(lotJson).contains("\"quantity\":1.0000").contains("\"buyPrice\":500.0000").contains("\"notes\":\"\"");
+        assertThat(lotJson).contains("\"quantity\":1.0").contains("\"buyPrice\":500.0").contains("\"notes\":\"\"");
 
         String tradeJson = PortfolioJsonCodec.serializeRealizedTrade(trade);
         assertThat(tradeJson)
-            .contains("\"quantity\":2.0000")
-            .contains("\"buyPrice\":1000.0000")
-            .contains("\"sellPrice\":1100.0000")
-            .contains("\"realizedPnl\":200.0000")
-            .contains("\"realizedPnlPct\":10.0000");
+            .contains("\"quantity\":2.0")
+            .contains("\"buyPrice\":1000.0")
+            .contains("\"sellPrice\":1100.0")
+            .contains("\"realizedPnl\":200.0")
+            .contains("\"realizedPnlPct\":10.0");
 
         String response = PortfolioJsonCodec.serializePortfolioResponse(List.of(lot), List.of(trade));
         assertThat(response).isEqualTo("{\"lots\":[" + lotJson + "],\"realizedTrades\":[" + tradeJson + "]}");
+    }
+
+    @Test
+    @DisplayName("Should preserve >4 decimal fractional precision in API JSON and skip non-finite realized P&L")
+    void shouldPreserveFractionalPrecisionAndValidateFinitePnl() {
+        HoldingLot fractionalLot = new HoldingLot("lot-frac", "AAPL", 1.12346, 225.123456, "2026-11-01", "", 100L, 200L);
+        RealizedTrade fractionalTrade = new RealizedTrade(
+            "tr-frac", "lot-frac", "AAPL", 1.12346, 225.123456, "2026-11-01",
+            230.654321, "2026-12-01", 6.2136593373, 2.4568173099, 300L
+        );
+
+        assertThat(PortfolioJsonCodec.serializeLot(fractionalLot))
+            .contains("\"quantity\":1.12346")
+            .contains("\"buyPrice\":225.123456");
+        assertThat(PortfolioJsonCodec.serializeRealizedTrade(fractionalTrade))
+            .contains("\"quantity\":1.12346")
+            .contains("\"sellPrice\":230.654321")
+            .contains("\"realizedPnl\":6.2136593373");
+
+        String withNonFinitePnl = """
+            {
+              "realizedTrades": [
+                {"id": "rt-nan", "lotId": "l1", "symbol": "AAPL", "quantity": 1.0, "buyPrice": 100.0, "sellPrice": 110.0, "realizedPnl": "NaN", "realizedPnlPct": 10.0},
+                {"id": "rt-inf", "lotId": "l2", "symbol": "AAPL", "quantity": 1.0, "buyPrice": 100.0, "sellPrice": 110.0, "realizedPnl": 10.0, "realizedPnlPct": "Infinity"},
+                {"id": "rt-ok", "lotId": "l3", "symbol": "AAPL", "quantity": 1.0, "buyPrice": 100.0, "sellPrice": 110.0, "realizedPnl": 10.0, "realizedPnlPct": 10.0}
+              ]
+            }
+            """;
+        PortfolioJsonCodec.Snapshot snap = PortfolioJsonCodec.deserialize(withNonFinitePnl);
+        assertThat(snap.realizedTrades()).extracting(RealizedTrade::id).containsExactly("rt-ok");
     }
 }

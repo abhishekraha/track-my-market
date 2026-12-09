@@ -1338,7 +1338,7 @@
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
-      z-index: 100;
+      z-index: 1100;
       pointer-events: none;
     }
 
@@ -1370,6 +1370,10 @@
 
     .toast.info {
       border-left: 4px solid var(--accent-blue);
+    }
+
+    .toast.warning {
+      border-left: 4px solid #f59e0b;
     }
 
     @keyframes slide-in {
@@ -4233,7 +4237,8 @@
         sellingLotId: null
       },
       portfolioDrawerOpen: false,
-      activePortfolioTab: 'holdings'
+      activePortfolioTab: 'holdings',
+      lastStatusRefreshMs: 0
     };
 
     // --- DOM Elements ---
@@ -5116,6 +5121,7 @@
           state.previousCloses.set(symbol, Number(data.previousClose));
           const quote = state.quotes.get(symbol);
           if (quote) renderRow(quote);
+          renderPortfolioSummaryAndOpenDrawer();
         }
 
         const rawPts = data.points || [];
@@ -5399,6 +5405,13 @@
         }
       }
       renderPortfolioSummaryAndOpenDrawer();
+      if (tick.price != null && Number.isFinite(Number(tick.price)) && Number(tick.price) > 0 && !state.previousCloses.has(symbol)) {
+        const nowMs = Date.now();
+        if (nowMs - state.lastStatusRefreshMs >= 5000) {
+          state.lastStatusRefreshMs = nowMs;
+          loadSymbolStatuses();
+        }
+      }
     }
 
     function renderRow(q, oldPrice) {
@@ -5552,6 +5565,7 @@
       if (state.statsModalOpen) {
         renderStatsModal();
       }
+      renderPortfolioSummaryAndOpenDrawer();
     }
 
     function updateWatchlistBadges() {
@@ -5624,6 +5638,7 @@
 
     // --- Dynamic Symbols API (Watchlist Add / Remove) ---
     async function loadSymbolStatuses() {
+      state.lastStatusRefreshMs = Date.now();
       try {
         const res = await fetch('./api/symbols/status');
         if (!res.ok) return;
@@ -7556,7 +7571,7 @@
 
         if (!wasSubscribed) {
           await loadSymbols();
-          loadSymbolStatuses();
+          setTimeout(loadSymbolStatuses, 1500);
         }
         showToast(isEdit ? `Updated holding lot for ${escapeHtml(sym)}` : `Added holding lot for ${escapeHtml(sym)}`, 'success');
       } catch (err) {
@@ -7575,7 +7590,7 @@
       state.portfolio.editingLotId = lot.id;
       if (dom.pfSymbolInput) dom.pfSymbolInput.value = lot.symbol;
       if (dom.pfDateInput) dom.pfDateInput.value = lot.buyDate || todayIsoDate();
-      if (dom.pfPriceInput) dom.pfPriceInput.value = Number(lot.buyPrice).toFixed(2);
+      if (dom.pfPriceInput) dom.pfPriceInput.value = String(lot.buyPrice);
       if (dom.pfQtyInput) dom.pfQtyInput.value = String(lot.quantity);
       if (dom.pfNotesInput) dom.pfNotesInput.value = lot.notes || '';
 

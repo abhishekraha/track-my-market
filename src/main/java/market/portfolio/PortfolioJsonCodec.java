@@ -2,7 +2,6 @@ package market.portfolio;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 
@@ -34,46 +33,46 @@ public final class PortfolioJsonCodec {
     }
 
     /**
-     * Serializes a single HoldingLot into compact API JSON with 4-decimal numeric formatting.
+     * Serializes a single HoldingLot into compact API JSON with full numeric precision.
      */
     public static String serializeLot(HoldingLot lot) {
         if (lot == null) {
             return "null";
         }
-        return String.format(Locale.ROOT,
-            "{\"id\":\"%s\",\"symbol\":\"%s\",\"quantity\":%.4f,\"buyPrice\":%.4f,\"buyDate\":\"%s\",\"notes\":\"%s\",\"createdAtEpochMs\":%d,\"updatedAtEpochMs\":%d}",
-            escapeJson(lot.id()),
-            escapeJson(lot.symbol()),
-            lot.quantity(),
-            lot.buyPrice(),
-            escapeJson(lot.buyDate()),
-            escapeJson(lot.notes()),
-            lot.createdAtEpochMs(),
-            lot.updatedAtEpochMs()
-        );
+        StringBuilder sb = new StringBuilder(192);
+        sb.append("{\"id\":\"").append(escapeJson(lot.id()))
+          .append("\",\"symbol\":\"").append(escapeJson(lot.symbol()))
+          .append("\",\"quantity\":").append(lot.quantity())
+          .append(",\"buyPrice\":").append(lot.buyPrice())
+          .append(",\"buyDate\":\"").append(escapeJson(lot.buyDate()))
+          .append("\",\"notes\":\"").append(escapeJson(lot.notes()))
+          .append("\",\"createdAtEpochMs\":").append(lot.createdAtEpochMs())
+          .append(",\"updatedAtEpochMs\":").append(lot.updatedAtEpochMs())
+          .append("}");
+        return sb.toString();
     }
 
     /**
-     * Serializes a single RealizedTrade into compact API JSON with 4-decimal numeric formatting.
+     * Serializes a single RealizedTrade into compact API JSON with full numeric precision.
      */
     public static String serializeRealizedTrade(RealizedTrade trade) {
         if (trade == null) {
             return "null";
         }
-        return String.format(Locale.ROOT,
-            "{\"id\":\"%s\",\"lotId\":\"%s\",\"symbol\":\"%s\",\"quantity\":%.4f,\"buyPrice\":%.4f,\"buyDate\":\"%s\",\"sellPrice\":%.4f,\"sellDate\":\"%s\",\"realizedPnl\":%.4f,\"realizedPnlPct\":%.4f,\"closedAtEpochMs\":%d}",
-            escapeJson(trade.id()),
-            escapeJson(trade.lotId()),
-            escapeJson(trade.symbol()),
-            trade.quantity(),
-            trade.buyPrice(),
-            escapeJson(trade.buyDate()),
-            trade.sellPrice(),
-            escapeJson(trade.sellDate()),
-            trade.realizedPnl(),
-            trade.realizedPnlPct(),
-            trade.closedAtEpochMs()
-        );
+        StringBuilder sb = new StringBuilder(256);
+        sb.append("{\"id\":\"").append(escapeJson(trade.id()))
+          .append("\",\"lotId\":\"").append(escapeJson(trade.lotId()))
+          .append("\",\"symbol\":\"").append(escapeJson(trade.symbol()))
+          .append("\",\"quantity\":").append(trade.quantity())
+          .append(",\"buyPrice\":").append(trade.buyPrice())
+          .append(",\"buyDate\":\"").append(escapeJson(trade.buyDate()))
+          .append("\",\"sellPrice\":").append(trade.sellPrice())
+          .append(",\"sellDate\":\"").append(escapeJson(trade.sellDate()))
+          .append("\",\"realizedPnl\":").append(trade.realizedPnl())
+          .append(",\"realizedPnlPct\":").append(trade.realizedPnlPct())
+          .append(",\"closedAtEpochMs\":").append(trade.closedAtEpochMs())
+          .append("}");
+        return sb.toString();
     }
 
     /**
@@ -218,7 +217,9 @@ public final class PortfolioJsonCodec {
                 if (!id.isBlank() && !symbol.isBlank()
                     && Double.isFinite(quantity) && quantity > 0
                     && Double.isFinite(buyPrice) && buyPrice > 0
-                    && Double.isFinite(sellPrice) && sellPrice > 0) {
+                    && Double.isFinite(sellPrice) && sellPrice > 0
+                    && Double.isFinite(realizedPnl)
+                    && Double.isFinite(realizedPnlPct)) {
                     trades.add(new RealizedTrade(
                         id, lotId, symbol, quantity, buyPrice, buyDate,
                         sellPrice, sellDate, realizedPnl, realizedPnlPct, closedAtEpochMs

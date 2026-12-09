@@ -166,4 +166,65 @@ class PortfolioRepositoryTest {
             assertThat(subscribeCalls).containsExactly("SBIN.NS");
         }
     }
+
+    @Test
+    @DisplayName("Should persist and reload RealizedTrade history across repository instances")
+    void shouldPersistAndReloadRealizedTrades() {
+        Path file = tempDir.resolve("portfolio-realized.json");
+        RealizedTrade soldTrade;
+        try (PortfolioRepository repo1 = new PortfolioRepository(file)) {
+            repo1.addLot(new HoldingLot("l1", "TCS.NS", 3.0, 3500.0, "2026-09-01", "", 100L, 100L));
+            soldTrade = repo1.sellLot("l1", 1.5, 3700.0, "2026-11-10").trade();
+        }
+        try (PortfolioRepository repo2 = new PortfolioRepository(file)) {
+            assertThat(repo2.getAllLots()).hasSize(1);
+            assertThat(repo2.getLot("l1").quantity()).isEqualTo(1.5);
+            assertThat(repo2.getRealizedTrades()).containsExactly(soldTrade);
+        }
+    }
+
+    @Test
+    @DisplayName("Should create and full-sell a fractional lot with >4 decimal precision")
+    void shouldCreateAndFullSellFractionalLot() {
+        Path file = tempDir.resolve("portfolio-frac.json");
+        try (PortfolioRepository repo = new PortfolioRepository(file)) {
+            repo.addLot(new HoldingLot("frac-1", "BTC-USD", 1.12346, 50000.0, "2026-11-01", "", 100L, 100L));
+            PortfolioRepository.SellResult full = repo.sellLot("frac-1", 1.12346, 55000.0, "2026-12-01");
+            assertThat(full.remainingLot()).isNull();
+            assertThat(full.trade().quantity()).isEqualTo(1.12346);
+            assertThat(repo.getLot("frac-1")).isNull();
+            assertThat(repo.getAllLots()).isEmpty();
+        }
+    }
+
+    @Test
+    @DisplayName("Should reject updateLot for deleted or fully sold lots and never resurrect them")
+    void shouldRejectUpdateForDeletedOrSoldLot() {
+        Path file = tempDir.resolve("portfolio-update-guard.json");
+        try (PortfolioRepository repo = new PortfolioRepository(file)) {
+            HoldingLot deletedLot = new HoldingLot("l-del", "AAPL", 2.0, 200.0, "2026-10-01", "", 100L, 100L);
+            repo.addLot(deletedLot);
+            assertThat(repo.deleteLot("l-del")).isTrue();
+
+            HoldingLot resurrectAttempt = new HoldingLot("l-del", "AAPL", 5.0, 210.0, "2026-10-01", "resurrect", 100L, 200L);
+            assertThatThrownBy(() -> repo.updateLot(resurrectAttempt))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not found");
+            assertThatThrownBy(() -> repo.updateLot("l-del", lot -> resurrectAttempt))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not found");
+            assertThat(repo.getLot("l-del")).isNull();
+
+            HoldingLot soldLot = new HoldingLot("l-sold", "MSFT", 4.0, 400.0, "2026-10-01", "", 100L, 100L);
+            repo.addLot(soldLot);
+            repo.sellLot("l-sold", 4.0, 420.0, "2026-11-01");
+
+            assertThatThrownBy(() -> repo.updateLot("l-sold", lot -> new HoldingLot(
+                lot.id(), lot.symbol(), 10.0, lot.buyPrice(), lot.buyDate(), "stale", lot.createdAtEpochMs(), 300L
+            )))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not found");
+            assertThat(repo.getLot("l-sold")).isNull();
+        }
+    }
 }

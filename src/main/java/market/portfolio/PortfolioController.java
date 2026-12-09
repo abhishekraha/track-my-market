@@ -54,11 +54,11 @@ public class PortfolioController {
     public String handleCreateLotJson(String bodyJson) {
         Map<String, Object> map = parseBody(bodyJson);
 
-        String symbol = validateSymbol(AlertJsonCodec.getString(map, "symbol", null));
+        String symbol = validateSymbol(requireString(map, "symbol", "Missing required parameter: symbol"));
         double buyPrice = parseRequiredPositiveDouble(map, "buyPrice", "Buy price");
         double quantity = parseOptionalPositiveDouble(map, "quantity", 1.0, "Quantity");
         String buyDate = parseOptionalIsoDate(map, "buyDate", LocalDate.now().toString());
-        String notes = AlertJsonCodec.getString(map, "notes", "");
+        String notes = parseOptionalString(map, "notes", "");
 
         long nowMs = System.currentTimeMillis();
         HoldingLot lot = new HoldingLot(
@@ -86,33 +86,25 @@ public class PortfolioController {
         Map<String, Object> map = parseBody(bodyJson);
 
         String id = requireId(map);
-        HoldingLot existing = repository.getLot(id);
-        if (existing == null) {
-            throw new IllegalArgumentException("Holding lot not found: " + id);
-        }
+        String newSymbol = (map.containsKey("symbol") && map.get("symbol") != null)
+            ? validateSymbol(requireString(map, "symbol", "Missing required parameter: symbol"))
+            : null;
+        Double newQuantity = parseOptionalPositiveDoubleObject(map, "quantity", "Quantity");
+        Double newBuyPrice = parseOptionalPositiveDoubleObject(map, "buyPrice", "Buy price");
+        String newBuyDate = parseOptionalIsoDate(map, "buyDate", null);
+        boolean hasNotes = map.containsKey("notes");
+        String newNotes = hasNotes ? parseOptionalString(map, "notes", "") : null;
 
-        String symbol = (map.containsKey("symbol") && map.get("symbol") != null)
-            ? validateSymbol(AlertJsonCodec.getString(map, "symbol", null))
-            : existing.symbol();
-        double quantity = parseOptionalPositiveDouble(map, "quantity", existing.quantity(), "Quantity");
-        double buyPrice = parseOptionalPositiveDouble(map, "buyPrice", existing.buyPrice(), "Buy price");
-        String buyDate = parseOptionalIsoDate(map, "buyDate", existing.buyDate());
-        String notes = map.containsKey("notes")
-            ? AlertJsonCodec.getString(map, "notes", "")
-            : existing.notes();
-
-        HoldingLot updated = new HoldingLot(
+        HoldingLot updated = repository.updateLot(id, existing -> new HoldingLot(
             existing.id(),
-            symbol,
-            quantity,
-            buyPrice,
-            buyDate,
-            notes,
+            newSymbol != null ? newSymbol : existing.symbol(),
+            newQuantity != null ? newQuantity : existing.quantity(),
+            newBuyPrice != null ? newBuyPrice : existing.buyPrice(),
+            newBuyDate != null ? newBuyDate : existing.buyDate(),
+            hasNotes ? newNotes : existing.notes(),
             existing.createdAtEpochMs(),
             System.currentTimeMillis()
-        );
-
-        repository.updateLot(updated);
+        ));
         return "{\"success\":true,\"lot\":" + PortfolioJsonCodec.serializeLot(updated) + "}";
     }
 
@@ -181,11 +173,33 @@ public class PortfolioController {
     }
 
     private static String requireId(Map<String, Object> map) {
-        String id = AlertJsonCodec.getString(map, "id", null);
-        if (id == null || id.isBlank()) {
+        String id = requireString(map, "id", "Missing required parameter: id");
+        if (id.isBlank()) {
             throw new IllegalArgumentException("Missing required parameter: id");
         }
         return id.trim();
+    }
+
+    private static String requireString(Map<String, Object> map, String key, String missingMessage) {
+        Object val = map.get(key);
+        if (val == null) {
+            throw new IllegalArgumentException(missingMessage);
+        }
+        if (!(val instanceof String s)) {
+            throw new IllegalArgumentException(key + " must be a string");
+        }
+        return s;
+    }
+
+    private static String parseOptionalString(Map<String, Object> map, String key, String defaultValue) {
+        Object val = map.get(key);
+        if (val == null) {
+            return defaultValue;
+        }
+        if (!(val instanceof String s)) {
+            throw new IllegalArgumentException(key + " must be a string");
+        }
+        return s;
     }
 
     private static String validateSymbol(String rawSymbol) {
@@ -213,9 +227,18 @@ public class PortfolioController {
         double defaultValue,
         String fieldName
     ) {
+        Double parsed = parseOptionalPositiveDoubleObject(map, key, fieldName);
+        return parsed != null ? parsed : defaultValue;
+    }
+
+    private static Double parseOptionalPositiveDoubleObject(
+        Map<String, Object> map,
+        String key,
+        String fieldName
+    ) {
         Object val = map.get(key);
         if (val == null || (val instanceof String s && s.isBlank())) {
-            return defaultValue;
+            return null;
         }
         return parsePositiveDoubleValue(val, fieldName);
     }
