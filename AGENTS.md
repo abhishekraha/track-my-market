@@ -130,7 +130,7 @@ Always report when you had to work around the wrapper — do not silently claim 
 
 ### Test baseline
 
-At the time of writing the suite has **167 tests in 30 suites**, all green. That number is a baseline, not a target: add tests for new behavior and never reduce coverage.
+At the time of writing the suite has **170 tests in 30 suites**, all green. That number is a baseline, not a target: add tests for new behavior and never reduce coverage.
 
 ---
 
@@ -415,7 +415,7 @@ Also:
 | `AGENTS.md` (root) | Canonical agent/contributor guide | Any behavior, command, API, or convention change |
 | `README.md` | Public overview, quickstart, API table | User-visible features/endpoints/config |
 | `docs/ROADMAP.md` | Phase status and backlog | Phase delivered or scope changes |
-| `docs/index.html` | Standalone GitHub Pages showcase | Marketing/preview changes (manual sync) |
+| `docs/index.html` | Standalone GitHub Pages showcase (real screenshots live in `docs/assets/`) | Marketing/preview changes (manual sync) |
 | `docs/AGENTS.md` | Pointer only | Never add content here |
 | Vendor pointer files | Pointer only | Never add content here |
 
