@@ -108,10 +108,6 @@ public class StorageManager implements AutoCloseable {
         StorageMode bootMode = resolveExplicitModeOverride()
             .orElseGet(() -> persisted != null ? persisted.mode() : StorageMode.LOCAL_ENCRYPTED);
 
-        if (!Files.exists(modePath)) {
-            writeModeState(bootMode, this.lastMigrationEpochMs);
-        }
-
         if (bootMode == StorageMode.POSTGRES) {
             PostgresCredentials creds = credentialsStore.load().orElseThrow(() ->
                 new IllegalStateException("PostgreSQL storage mode is configured, but no PostgreSQL credentials were found")
@@ -126,6 +122,10 @@ public class StorageManager implements AutoCloseable {
             this.activeBackend = pgBackend;
         } else {
             this.activeBackend = new EncryptedFileStorageBackend(localStorePath, legacyPortfolioPath, keyStore);
+        }
+
+        if (!Files.exists(modePath)) {
+            writeModeState(bootMode, this.lastMigrationEpochMs);
         }
     }
 
@@ -201,6 +201,7 @@ public class StorageManager implements AutoCloseable {
         MarketStorageBackend pgBackend = postgresFactory.apply(resolved);
         final int finalWatchlistCount;
         final int finalLotCount;
+        final long migratedAt;
         try {
             pgBackend.testConnection();
 
@@ -226,15 +227,15 @@ public class StorageManager implements AutoCloseable {
                 finalWatchlistCount = mergedWatchlist.size();
                 finalLotCount = mergedLots.size();
             }
+
+            credentialsStore.save(resolved);
+            migratedAt = System.currentTimeMillis();
+            writeModeState(StorageMode.POSTGRES, migratedAt);
+            this.lastMigrationEpochMs = migratedAt;
         } catch (RuntimeException e) {
             closeQuietly(pgBackend);
             throw e;
         }
-
-        credentialsStore.save(resolved);
-        long migratedAt = System.currentTimeMillis();
-        writeModeState(StorageMode.POSTGRES, migratedAt);
-        this.lastMigrationEpochMs = migratedAt;
 
         MarketStorageBackend previous = this.activeBackend;
         this.activeBackend = pgBackend;

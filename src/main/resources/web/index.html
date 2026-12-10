@@ -3922,7 +3922,9 @@
             <label for="pgSslModeSelect">SSL Mode</label>
             <select id="pgSslModeSelect">
               <option value="prefer" selected>prefer</option>
+              <option value="allow">allow</option>
               <option value="require">require</option>
+              <option value="verify-ca">verify-ca</option>
               <option value="verify-full">verify-full</option>
               <option value="disable">disable</option>
             </select>
@@ -6913,19 +6915,17 @@
       }
     }
 
-    function readPostgresFormPayload(allowSavedFallback) {
+    function readPostgresFormPayload() {
       const host = (document.getElementById('pgHostInput')?.value || '').trim();
-      const portRaw = document.getElementById('pgPortInput')?.value || '5432';
-      const port = Number.parseInt(portRaw, 10) || 5432;
+      const portRaw = (document.getElementById('pgPortInput')?.value ?? '').trim();
+      const parsedPort = portRaw === '' ? 5432 : Number.parseInt(portRaw, 10);
+      const port = Number.isNaN(parsedPort) ? portRaw : parsedPort;
       const database = (document.getElementById('pgDatabaseInput')?.value || '').trim();
       const username = (document.getElementById('pgUsernameInput')?.value || '').trim();
       const password = document.getElementById('pgPasswordInput')?.value || '';
       const sslMode = document.getElementById('pgSslModeSelect')?.value || 'prefer';
       const schema = (document.getElementById('pgSchemaInput')?.value || 'public').trim() || 'public';
 
-      if (allowSavedFallback && !password && storageState.postgresConfigured) {
-        return null;
-      }
       return { host, port, database, username, password, sslMode, schema };
     }
 

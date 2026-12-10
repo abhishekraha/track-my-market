@@ -81,6 +81,27 @@ class PortfolioRepositoryStorageTest {
         }
     }
 
+    @Test
+    @DisplayName("swapBackend reloads lots from the new backend and auto-subscribes their symbols")
+    void swapBackendReloadsLotsAndSubscribesSymbols() {
+        HoldingLot localLot = new HoldingLot("lot-local", "INFY.NS", 2.0, 1500.0, "2026-10-11", "local", 100L, 100L);
+        HoldingLot remoteLot = new HoldingLot("lot-remote", "MSFT", 3.0, 410.0, "2026-10-12", "remote", 200L, 200L);
+
+        InMemoryStorageBackend backend1 = new InMemoryStorageBackend(List.of(localLot));
+        InMemoryStorageBackend backend2 = new InMemoryStorageBackend(List.of(remoteLot));
+        StubMarketDataProvider provider = new StubMarketDataProvider();
+
+        try (PortfolioRepository repo = new PortfolioRepository(backend1, provider)) {
+            assertThat(repo.getAllLots()).containsExactly(localLot);
+            assertThat(provider.getSubscribedSymbols()).containsExactly("INFY.NS");
+
+            repo.swapBackend(backend2);
+
+            assertThat(repo.getAllLots()).containsExactly(remoteLot);
+            assertThat(provider.getSubscribedSymbols()).containsExactlyInAnyOrder("INFY.NS", "MSFT");
+        }
+    }
+
     private static final class StubMarketDataProvider implements MarketDataProvider {
         private final Set<String> subscribed = new LinkedHashSet<>();
 

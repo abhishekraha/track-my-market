@@ -163,6 +163,16 @@ class StorageManagerTest {
                     assertThat(lot.notes()).isEqualTo("local wins");
                 });
 
+                List<HoldingLot> repoLots = portfolioRepo.getAllLots();
+                assertThat(repoLots)
+                    .extracting(HoldingLot::id)
+                    .containsExactlyInAnyOrder("lot-pg-1", "lot-shared", "lot-local-1");
+                assertThat(repoLots).anySatisfy(lot -> {
+                    assertThat(lot.id()).isEqualTo("lot-shared");
+                    assertThat(lot.quantity()).isEqualTo(5.0);
+                    assertThat(lot.notes()).isEqualTo("local wins");
+                });
+
                 // Encrypted credentials saved and local encrypted backup preserved
                 assertThat(manager.loadSavedCredentials()).isPresent();
                 assertThat(Files.exists(localStore)).isTrue();
@@ -267,6 +277,38 @@ class StorageManagerTest {
                 assertThat(secondBoot.activeBackend().loadLots()).extracting(HoldingLot::id).containsExactly("lot-r1");
                 assertThat(secondBoot.status().postgresConfigured()).isTrue();
                 assertThat(secondBoot.status().lastMigrationEpochMs()).isPositive();
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("Failed first POSTGRES boot does not persist POSTGRES into storage-mode.json")
+    void failedFirstPostgresBootDoesNotWriteModeFile() {
+        Path localStore = tempDir.resolve("data/market-store.enc");
+        Path legacyPortfolio = tempDir.resolve("data/portfolio.json");
+        Path credsPath = tempDir.resolve("data/postgres-creds.enc");
+        Path modePath = tempDir.resolve("data/storage-mode.json");
+        MachineKeyStore keyStore = newKeyStore();
+
+        EncryptedCredentialsStore credsStore = new EncryptedCredentialsStore(credsPath, keyStore);
+        credsStore.save(sampleCreds());
+
+        String previous = System.getProperty("market.storage.mode");
+        System.setProperty("market.storage.mode", "POSTGRES");
+        try {
+            assertThatThrownBy(() -> new StorageManager(
+                localStore, legacyPortfolio, credsPath, modePath, keyStore,
+                creds -> { throw new IllegalStateException("PG unreachable"); }
+            ))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("PG unreachable");
+
+            assertThat(Files.exists(modePath)).isFalse();
+        } finally {
+            if (previous == null) {
+                System.clearProperty("market.storage.mode");
+            } else {
+                System.setProperty("market.storage.mode", previous);
             }
         }
     }

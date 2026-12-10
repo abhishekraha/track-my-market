@@ -174,14 +174,16 @@ public class PortfolioRepository implements AutoCloseable {
     }
 
     /**
-     * Switches the active {@link MarketStorageBackend} after flushing pending writes.
+     * Switches the active {@link MarketStorageBackend} after flushing pending writes
+     * and reloads holding lots from the new backend.
      */
-    public void swapBackend(MarketStorageBackend newBackend) {
+    public synchronized void swapBackend(MarketStorageBackend newBackend) {
         Objects.requireNonNull(newBackend, "newBackend must not be null");
-        flushPendingBackendTasks();
-        synchronized (this) {
-            this.backend = newBackend;
+        if (this.backend != null) {
+            flushPendingBackendTasks();
         }
+        this.backend = newBackend;
+        loadFromBackend();
     }
 
     /**
