@@ -67,6 +67,15 @@ public class MarketStreamBroadcaster implements FragmentHandler {
         return Collections.unmodifiableMap(latestQuotes);
     }
 
+    public void removeSymbol(String symbol) {
+        if (symbol == null || symbol.isBlank()) {
+            return;
+        }
+        String normalized = symbol.trim().toUpperCase(java.util.Locale.ROOT);
+        latestQuotes.remove(normalized);
+        latestJsonQuotes.remove(normalized);
+    }
+
     public String getInitialSnapshotJson() {
         if (latestJsonQuotes.isEmpty()) {
             return "[]";

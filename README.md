@@ -72,7 +72,8 @@ flowchart LR
 - **🕒 Dual-Engine Timezone Modes**: Instant toggle between Exchange Native Market Time (e.g. IST for NSE, ET for NASDAQ) and User Browser Local Time.
 - **📈 Zero-Layout-Shift Interactive Charts**: High-performance TradingView Lightweight Charts supporting 13 timeframes (1H, 3H, 6H, 12H, 1D, 3D, 1W, 1M, 6M, 1Y, 3Y, 5Y, ALL) with pixel-locked HUD metrics to prevent layout thrashing and an automatic Canvas fallback.
 - **🔔 Rule-Based Alerting & Telegram Dispatch**: Edge-triggered `ABOVE`/`BELOW` alerts with one-shot and auto-rearming recurring modes, configurable cooldowns, persisted history, chart-click prefill, and optional Telegram notifications.
-- **💼 Portfolio P&L Tracker**: Multi-lot holdings with live unrealized and day's P&L, FX-aware aggregation, atomic JSON persistence, and auto-subscription of held symbols.
+- **💼 Portfolio P&L Tracker**: Multi-lot holdings with live unrealized and day's P&L, FX-aware aggregation, durable encrypted local or PostgreSQL persistence, and auto-subscription of held symbols.
+- **🔐 Encrypted Local Storage & PostgreSQL Migration**: Zero-dependency AES-256-GCM envelope encryption (`data/market-store.enc`, `data/postgres-creds.enc`) backed by an auto-generated machine key (`data/.master.key`) or passphrase (`MARKET_STORAGE_KEY`), plus live `MERGE`/`REPLACE` migration to PostgreSQL (`HikariCP`) via the **Database Settings & Migration** UI modal or `/api/storage/*`.
 - **🧾 Modular Capital-Gains Tax Visualizer**: Simulated "Visualize Sell" with FIFO lot allocation, short-term/long-term splits, net payout after tax, per-lot LTCG eligibility dates, and a "wait until long-term" savings projection. Country rules are pluggable modules for **India, US, Dubai/UAE, and Russia**, including domestic vs foreign-asset treatment.
 - **🔓 Unrestricted Public Ingestion**: Real-time tick generation and market tracking with zero proprietary broker authentication or Demat account dependencies.
 
@@ -89,6 +90,16 @@ The header **Portfolio** pill opens a dedicated desk at `/portfolio`:
 - Tax domiciles: **India (IN)**, **United States (US)**, **Dubai/UAE (AE)**, **Russia (RU)** — with automatic domestic vs foreign-asset rules (e.g. US stocks held by an Indian resident use the 24-month foreign-asset threshold).
 
 > Tax figures are simplified estimates for planning, not tax advice. State taxes, surcharges, DTAA credits, indexation, and FX-adjusted cost basis are not modelled.
+
+---
+
+## 💾 Durable Storage & PostgreSQL Migration
+
+Watchlist symbols and portfolio holding lots are persisted durably through a pluggable `MarketStorageBackend`:
+
+- **Local Encrypted Mode (`LOCAL_ENCRYPTED`, default):** Persists watchlist symbols and holding lots in `data/market-store.enc` using authenticated **AES-256-GCM** (`TMM1` envelope) with atomic temporary-file replacement. Key material comes from `MARKET_STORAGE_KEY` (PBKDF2-HMAC-SHA256) or an auto-generated owner-only 256-bit key in `data/.master.key`. Any pre-existing `data/portfolio.json` is auto-imported on first boot and preserved as a backup.
+- **PostgreSQL Mode (`POSTGRES`):** Persists `<schema>.watchlist_symbols` and `<schema>.holding_lots` over a pooled **HikariCP** connection. Connection credentials are encrypted at rest in `data/postgres-creds.enc` (with `MARKET_POSTGRES_*` environment variable fallback) and masked in API responses.
+- **Live Migration UI:** Click the storage status pill in the header of `/` or `/portfolio` to open **Database Settings & Migration**, test PostgreSQL connectivity, save encrypted credentials, and run a **`MERGE`** (union watchlist + upsert local lots by ID) or **`REPLACE`** (overwrite remote with local) migration. The active backend hot-swaps live without restarting, while `data/market-store.enc` remains on disk as a local backup.
 
 ---
 
@@ -169,6 +180,10 @@ Run a zero-overhead console terminal that streams raw Aeron IPC frames and nanos
 | `/api/portfolio/lots/delete` | `POST` / `DELETE` | Delete a holding lot. |
 | `/api/portfolio/tax/countries` | `GET` | Supported tax domiciles and rule metadata. |
 | `/api/portfolio/tax/estimate` | `POST` | Simulate a sell and estimate capital-gains tax, net payout, and LTCG wait projection. |
+| `/api/storage/status` | `GET` | Active storage mode (`LOCAL_ENCRYPTED` / `POSTGRES`), counts, masked PostgreSQL config, last migration timestamp. |
+| `/api/storage/postgres/test` | `POST` | Test PostgreSQL connectivity using request credentials or saved/env credentials. |
+| `/api/storage/postgres/config` | `POST` | Validate and save encrypted PostgreSQL credentials (`data/postgres-creds.enc`), returning masked config. |
+| `/api/storage/migrate` | `POST` | Migrate local watchlist & holding lots to PostgreSQL (`MERGE` or `REPLACE`) and live-swap active repositories. |
 
 All paths are prefixed by the configured context path (default `/`, e.g. `/market/api/...`). Validation errors return HTTP `400` with `{"error":"..."}`.
 
@@ -187,8 +202,17 @@ All paths are prefixed by the configured context path (default `/`, e.g. `/marke
 | `YAHOO_FINANCE_BASE_URL` | `https://query1.finance.yahoo.com` | Yahoo Finance API base URL. |
 | `TELEGRAM_BOT_TOKEN` | empty | Telegram bot token for alert delivery (optional; can also be saved via the UI). |
 | `TELEGRAM_CHAT_ID` | empty | Telegram target chat id for alert delivery. |
+| `MARKET_STORAGE_MODE` | `LOCAL_ENCRYPTED` (or `data/storage-mode.json`) | Storage backend (`LOCAL_ENCRYPTED` or `POSTGRES`); overrides persisted `data/storage-mode.json` when set. |
+| `MARKET_STORAGE_KEY` | empty (uses `data/.master.key`) | Optional passphrase for PBKDF2-HMAC-SHA256 AES-256-GCM key derivation. |
+| `MARKET_POSTGRES_HOST` | empty | PostgreSQL host (fallback when `data/postgres-creds.enc` is absent). |
+| `MARKET_POSTGRES_PORT` | `5432` | PostgreSQL port (`1`–`65535`). |
+| `MARKET_POSTGRES_DB` | empty | PostgreSQL database name. |
+| `MARKET_POSTGRES_USER` | empty | PostgreSQL username. |
+| `MARKET_POSTGRES_PASSWORD` | empty | PostgreSQL password. |
+| `MARKET_POSTGRES_SSL_MODE` | `prefer` | PostgreSQL SSL mode (`disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`). |
+| `MARKET_POSTGRES_SCHEMA` | `public` | Target PostgreSQL schema for `watchlist_symbols` and `holding_lots`. |
 
-All variables can also be supplied as JVM system properties (`-Dmarket.server.port=...`, etc.).
+Runtime flags (`MARKET_*`) and storage settings (`MARKET_STORAGE_MODE`, `MARKET_STORAGE_KEY`) can also be supplied as JVM system properties (`-Dmarket.server.port=...`, `-Dmarket.storage.mode=...`, `-Dmarket.storage.key=...`). `MARKET_POSTGRES_*` variables serve as environment fallbacks when `data/postgres-creds.enc` is not present.
 
 ---
 
@@ -217,7 +241,9 @@ track-my-market/
 │   │   │   │   └── tax/           # Modular per-country capital-gains calculators
 │   │   │   ├── producer/          # High-frequency quote publishers
 │   │   │   ├── provider/          # Yahoo Finance & public market feed connectors
-│   │   │   └── web/               # Embedded HttpServer, SSE stream & dynamic watchlist
+│   │   │   ├── storage/           # StorageManager, encrypted file & Postgres backends, migration, REST controller
+│   │   │   │   └── crypto/        # AesGcmCipher (AES-256-GCM) & MachineKeyStore
+│   │   │   └── web/               # Embedded HttpServer, SSE stream, watchlist controller & WatchlistRepository
 │   │   └── resources/
 │   │       ├── market-data-schema.xml # SBE XML schema definition (MarketTick)
 │   │       └── web/               # index.html (trading desk) + portfolio.html (tax desk)

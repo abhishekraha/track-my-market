@@ -35,12 +35,15 @@ dependencies {
     implementation("io.aeron:aeron-all:$aeronVersion")
     implementation("io.aeron:aeron-archive:$aeronVersion")
     implementation("uk.co.real-logic:sbe-all:$sbeVersion")
+    implementation("org.postgresql:postgresql:42.7.5")
+    implementation("com.zaxxer:HikariCP:6.2.1")
 
     sbeConfiguration("uk.co.real-logic:sbe-all:$sbeVersion")
 
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.3")
     testImplementation("org.assertj:assertj-core:3.26.3")
     testImplementation("org.mockito:mockito-core:5.14.2")
+    testImplementation("com.h2database:h2:2.3.232")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

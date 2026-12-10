@@ -20,7 +20,7 @@
 - **Transport:** Aeron IPC, stream id `1001`, SBE schema `src/main/resources/market-data-schema.xml`
 - **Web:** embedded `com.sun.net.httpserver.HttpServer` + virtual threads + SSE
 - **Data source:** public Yahoo Finance adapter (no API keys, no KYC)
-- **Persistence:** JSON files under `data/` (gitignored), atomic replace, async on virtual threads
+- **Persistence:** AES-256-GCM encrypted local store (`data/market-store.enc`) or optional PostgreSQL (`HikariCP`) for watchlist & portfolio; JSON (`data/alerts.json`) for alerts; atomic file replacement; all runtime data under `data/` (gitignored)
 - **Frontend:** two self-contained HTML pages with inline CSS/JS (no Node build step)
 - **Tests:** JUnit 5 + AssertJ + Mockito
 
@@ -31,14 +31,14 @@ Live showcase: <https://abhishekraha.github.io/track-my-market/>
 ## 2. Non-negotiable rules
 
 1. **Java 25 only.** Do not downgrade language features or the toolchain.
-2. **No external JSON libraries.** Serialization/parsing is hand-rolled (`AlertJsonCodec`, `PortfolioJsonCodec`, `TaxController`, `PortfolioController.parseBody`). Reuse those helpers instead of adding Jackson/Gson.
+2. **No external JSON libraries.** Serialization/parsing is hand-rolled (`AlertJsonCodec`, `PortfolioJsonCodec`, `MarketStoreJsonCodec`, `TaxController`, `PortfolioController.parseBody`). Reuse those helpers instead of adding Jackson/Gson.
 3. **Zero-allocation hot path.** Never allocate inside Aeron `onFragment` handlers or `publishTick`. Reuse flyweight encoders/decoders (`wrap(buffer, offset)`); keep prices as scaled `long` and timestamps as `long` nanoseconds.
 4. **No blocking I/O on the Aeron poll thread.** HTTP calls, file writes, and SSE fan-out belong on virtual threads or dedicated executors.
 5. **Interface-driven design.** Depend on `MarketEventBus`, `MarketDataProvider`, `TaxCalculator`, etc., not concrete implementations, so components remain mockable.
 6. **Validate at the boundary.** Controllers throw `IllegalArgumentException` with actionable messages; `MarketHttpServer` maps those to HTTP `400` `{"error":"..."}`.
-7. **Tests are the definition of done.** Run the full suite before declaring work complete (see §12).
+7. **Tests are the definition of done.** Run the full suite before declaring work complete (see §13).
 8. **Keep the two frontend pages and the backend in sync.** Exchange-suffix maps and API field names are duplicated in Java and JavaScript.
-9. **No secrets in the repo.** Telegram credentials come from env vars or the persisted alert config (tokens are masked in API responses).
+9. **No secrets in the repo.** Telegram credentials come from env vars or the persisted alert config (tokens are masked in API responses). PostgreSQL credentials are encrypted at rest in `data/postgres-creds.enc` (AES-256-GCM) or read from `MARKET_POSTGRES_*` env vars, and passwords are always masked (`********`) in API responses and `toString()`.
 10. **Update documentation with behavior.** Any API, command, page, or domain-rule change requires updating this file plus the relevant README/roadmap section.
 
 ---
@@ -69,7 +69,9 @@ track-my-market/
     │   │   │   └── tax/                    # Modular per-country capital-gains engine
     │   │   ├── producer/                   # Quote -> SBE encoder -> Aeron publisher
     │   │   ├── provider/                   # MarketDataProvider + Yahoo Finance adapter
-    │   │   └── web/                        # HttpServer, SSE broadcaster, watchlist controller
+    │   │   ├── storage/                    # StorageManager, backends, Postgres migration, REST controller
+    │   │   │   └── crypto/                 # AesGcmCipher (TMM1 envelope) & MachineKeyStore
+    │   │   └── web/                        # HttpServer, SSE broadcaster, watchlist controller & repository
     │   └── resources/
     │       ├── market-data-schema.xml      # SBE v1 MarketTick schema
     │       └── web/
@@ -81,7 +83,11 @@ track-my-market/
 Persistence files (gitignored, created at runtime):
 
 - `data/alerts.json` — alert rules, history (max 50 events, newest first), Telegram config
-- `data/portfolio.json` — holding lots
+- `data/market-store.enc` — AES-256-GCM encrypted watchlist & portfolio holding lots snapshot (`LOCAL_ENCRYPTED` mode)
+- `data/postgres-creds.enc` — AES-256-GCM encrypted PostgreSQL connection credentials
+- `data/storage-mode.json` — persisted active storage mode (`LOCAL_ENCRYPTED` or `POSTGRES`) and `lastMigrationEpochMs`
+- `data/.master.key` — auto-generated 256-bit machine master key with owner-only permissions (unused when `MARKET_STORAGE_KEY` / `-Dmarket.storage.key` passphrase mode is active)
+- `data/portfolio.json` — legacy plaintext portfolio lots file (auto-imported into `data/market-store.enc` on first local-encrypted boot if `market-store.enc` does not exist; preserved as a backup)
 
 ---
 
@@ -124,7 +130,7 @@ Always report when you had to work around the wrapper — do not silently claim 
 
 ### Test baseline
 
-At the time of writing the suite has **121 tests in 22 suites**, all green. That number is a baseline, not a target: add tests for new behavior and never reduce coverage.
+At the time of writing the suite has **167 tests in 30 suites**, all green. That number is a baseline, not a target: add tests for new behavior and never reduce coverage.
 
 ---
 
@@ -154,14 +160,14 @@ Startup order in `MarketApp`:
 1. Parse CLI/env config (`--enable-ui`, symbols, poll interval, port, bind host, context path).
 2. Create `AeronEventBus` / media driver, provider, producer.
 3. Create `AlertRepository` + `AlertRuleEngine` + `TelegramDispatcher`.
-4. Create `PortfolioRepository` (auto-subscribes held symbols).
-5. Create `PortfolioController`; `MarketHttpServer` creates `TaxController` from the portfolio repository.
+4. Create `StorageManager` (resolves `LOCAL_ENCRYPTED` vs `POSTGRES` backend), `WatchlistRepository` (backed by `storageManager.activeBackend()`), and `PortfolioRepository` (backed by `storageManager.activeBackend()`, auto-subscribes held symbols), then attach both repositories to `StorageManager` for live backend swapping.
+5. Create `PortfolioController` and `StorageController`; `MarketHttpServer` creates `TaxController` from the portfolio repository.
 6. Start broadcasting, ingestion, and (optionally) the HTTP server.
-7. On shutdown, close repositories/providers deterministically.
+7. On shutdown, close repositories/storage manager/providers deterministically.
 
 `MarketHttpServer` registers these contexts (all prefixed by the configured context path, default `/`):
 
-`/api/stream`, `/api/symbols`, `/api/search`, `/api/chart`, `/api/fx`, `/api/aeron/stats`, `/api/alerts`, `/api/portfolio`, then a catch-all static handler for `/`, `/index.html`, `/portfolio`, `/portfolio/`, `/portfolio.html`.
+`/api/stream`, `/api/symbols`, `/api/search`, `/api/chart`, `/api/fx`, `/api/aeron/stats`, `/api/alerts`, `/api/portfolio`, `/api/storage`, then a catch-all static handler for `/`, `/index.html`, `/portfolio`, `/portfolio/`, `/portfolio.html`.
 
 ---
 
@@ -188,6 +194,10 @@ All success responses include `{"success":true,...}` unless noted. Validation fa
 | `/api/portfolio/lots/delete` | POST / DELETE | `{id}` |
 | `/api/portfolio/tax/countries` | GET | Registered domiciles + supported flag + metadata |
 | `/api/portfolio/tax/estimate` | POST | Simulated sell estimate (see §9) |
+| `/api/storage/status` | GET | Active backend mode, watchlist/lot counts, masked PostgreSQL config, `lastMigrationEpochMs` |
+| `/api/storage/postgres/test` | POST | Test PostgreSQL connectivity using request or saved/env credentials |
+| `/api/storage/postgres/config` | POST | Validate and save encrypted PostgreSQL credentials (`data/postgres-creds.enc`), returning masked config |
+| `/api/storage/migrate` | POST | Migrate local watchlist & lots to PostgreSQL (`strategy`: `MERGE` or `REPLACE`) and live-swap backend |
 
 Notes:
 
@@ -201,8 +211,8 @@ Notes:
 
 There is **no frontend build step**. Both pages are standalone HTML with inline `<style>` and `<script>`.
 
-- **`src/main/resources/web/index.html`** — trading desk: live watchlist, TradingView Lightweight Charts, FX/timezone toggles, telemetry HUD, alerts drawer, header portfolio P&L pill linking to `./portfolio`.
-- **`src/main/resources/web/portfolio.html`** — full-width Open Holdings desk with centred `<dialog>` modals for Add/Edit Holding and "Visualize Sell"; live P&L/day P&L, FX-aware summary, and a country-specific tax estimator (only the tax types that domicile actually has).
+- **`src/main/resources/web/index.html`** — trading desk: live watchlist, TradingView Lightweight Charts, FX/timezone toggles, telemetry HUD, alerts drawer, header portfolio P&L pill linking to `./portfolio`, and header storage status pill (`#storageStatusBtn`) opening the Database Settings & Migration modal (`<dialog id="storageModal">`).
+- **`src/main/resources/web/portfolio.html`** — full-width Open Holdings desk with centred `<dialog>` modals for Add/Edit Holding, "Visualize Sell", and Database Settings & Migration (`#storageStatusBtn` / `<dialog id="storageModal">`); live P&L/day P&L, FX-aware summary, and a country-specific tax estimator (only the tax types that domicile actually has).
 
 Rules:
 
@@ -232,7 +242,8 @@ Behavior and constraints:
 - `buyPrice` must be finite and positive (native exchange currency).
 - Symbols are uppercased, trimmed, and must match `^[A-Z0-9_.-]+$`.
 - Dates must parse as ISO `YYYY-MM-DD`; invalid dates are rejected.
-- Lots are persisted atomically (temp file + `ATOMIC_MOVE`) on a `PortfolioRepo-Persistence` virtual-thread executor.
+- Lots are persisted via `PortfolioRepo-Persistence` virtual-thread executor using the active `MarketStorageBackend` (`EncryptedFileStorageBackend` with atomic temp-file + `ATOMIC_MOVE` replacement on `data/market-store.enc`, or `PostgresStorageBackend` on `<schema>.holding_lots`). A standalone `Path` constructor remains for legacy/unit-test usage.
+- `WatchlistRepository` (`market.web`) persists watchlist symbols to the active `MarketStorageBackend` (seeding `MARKET_SYMBOLS` only when persisted watchlist is empty), normalizes symbols, syncs `MarketDataProvider` subscriptions, and supports `swapBackend` during live migration.
 - Held symbols are auto-subscribed to `MarketDataProvider` on load/create.
 - **There is intentionally no sell/realized-trade flow.** The "Visualize Sell" feature is a *simulation* only: it must never mutate lots, create trades, or persist state.
 - Live metrics: unrealized P&L = `(livePrice - buyPrice) * quantity`; day P&L uses `previousClose`; values are computed natively per symbol and converted with `/api/fx` only for aggregated display.
@@ -322,7 +333,50 @@ Suffix mapping lives in `TaxCountryRegistry.inferExchangeCountry` (mirrored in J
 
 ---
 
-## 11. Coding conventions
+## 11. Durable storage & PostgreSQL migration
+
+Packages: `market.storage` and `market.storage.crypto`.
+
+### 11.1 Storage backends & encryption
+
+- **`MarketStorageBackend`** — storage abstraction for watchlist symbols and holding lots implemented by:
+  - `EncryptedFileStorageBackend` (`StorageMode.LOCAL_ENCRYPTED`): stores `{watchlist, lots}` (`MarketStoreJsonCodec`) encrypted in `data/market-store.enc` via atomic temp-file + `ATOMIC_MOVE` replacement. Auto-imports `data/portfolio.json` on first boot if `market-store.enc` does not exist, leaving `data/portfolio.json` intact.
+  - `PostgresStorageBackend` (`StorageMode.POSTGRES`): backed by HikariCP (`tmm-postgres`, max pool size 5, 5s connection timeout). Validates schema names (`^[a-zA-Z_][a-zA-Z0-9_]*$`), creates non-`public` schemas if missing, and initializes `<schema>.watchlist_symbols`, `<schema>.holding_lots`, and `idx_holding_lots_symbol`.
+- **`AesGcmCipher`** — authenticated AES-256-GCM envelope format `[4B "TMM1"][1B version=1][16B salt][12B IV][ciphertext + 16B GCM tag]` with AAD over the 33-byte header.
+- **`MachineKeyStore`** — resolves the 256-bit AES key:
+  - If `MARKET_STORAGE_KEY` env var or `-Dmarket.storage.key` system property is set, derives a key per envelope using PBKDF2-HMAC-SHA256 (310,000 iterations).
+  - Otherwise, loads or auto-generates a 32-byte random key in `data/.master.key` with owner-only POSIX/ACL permissions.
+- **`EncryptedCredentialsStore`** — stores `PostgresCredentials` encrypted in `data/postgres-creds.enc`. Falls back to `MARKET_POSTGRES_*` environment variables when `data/postgres-creds.enc` is absent and `MARKET_POSTGRES_HOST` is non-blank. Passwords are always masked (`********`) in API JSON and `toString()`.
+
+### 11.2 Configuration variables
+
+| Variable | System property | Default | Purpose |
+| :--- | :--- | :--- | :--- |
+| `MARKET_STORAGE_MODE` | `market.storage.mode` | `LOCAL_ENCRYPTED` (or persisted `data/storage-mode.json`) | Active backend (`LOCAL_ENCRYPTED` or `POSTGRES`). Overrides `storage-mode.json` when explicitly set. |
+| `MARKET_STORAGE_KEY` | `market.storage.key` | empty (uses `data/.master.key`) | Passphrase for PBKDF2-HMAC-SHA256 encryption key derivation. |
+| `MARKET_POSTGRES_HOST` | — | empty | PostgreSQL host (env fallback when `data/postgres-creds.enc` is absent). |
+| `MARKET_POSTGRES_PORT` | — | `5432` | PostgreSQL port (`1`–`65535`). |
+| `MARKET_POSTGRES_DB` | — | empty | PostgreSQL database name. |
+| `MARKET_POSTGRES_USER` | — | empty | PostgreSQL username. |
+| `MARKET_POSTGRES_PASSWORD` | — | empty | PostgreSQL password. |
+| `MARKET_POSTGRES_SSL_MODE` | — | `prefer` | PostgreSQL SSL mode (`disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`). |
+| `MARKET_POSTGRES_SCHEMA` | — | `public` | Target PostgreSQL schema for tables. |
+
+### 11.3 Local-to-PostgreSQL migration
+
+`StorageManager.migrateLocalToPostgres(creds, strategy)` (invoked via `POST /api/storage/migrate` or the UI `#storageModal` opened from `#storageStatusBtn`):
+
+1. Flushes any pending async `PortfolioRepository` writes (`persistNow()`).
+2. Reads the local watchlist and lots from `EncryptedFileStorageBackend` (`data/market-store.enc` remains untouched as a local backup).
+3. Connects to PostgreSQL (`testConnection()`) and applies `MigrationStrategy` transactionally via `replaceAll`:
+   - `MERGE` (default): unions remote and local watchlist symbols (preserving order) and merges lots by `id` (local overrides matching `id`s).
+   - `REPLACE`: overwrites remote `watchlist_symbols` and `holding_lots` with the local snapshot.
+4. Saves encrypted credentials to `data/postgres-creds.enc` and writes `data/storage-mode.json` (`mode: POSTGRES`, `lastMigrationEpochMs`).
+5. Live-swaps `WatchlistRepository` and `PortfolioRepository` to the PostgreSQL backend without restarting the server.
+
+---
+
+## 12. Coding conventions
 
 - **Models:** Java `record`s with compact constructors for defensive copies/null normalization.
 - **JSON:** build with `StringBuilder` + `escapeJson`; parse with `PortfolioController.parseBody` / `AlertJsonCodec`. Never interpolate unescaped user input.
@@ -335,7 +389,7 @@ Suffix mapping lives in `TaxCountryRegistry.inferExchangeCountry` (mirrored in J
 
 ---
 
-## 12. Verification and definition of done
+## 13. Verification and definition of done
 
 Before saying a task is complete:
 
@@ -354,7 +408,7 @@ Also:
 
 ---
 
-## 13. Documentation map and update rules
+## 14. Documentation map and update rules
 
 | Document | Purpose | When to update |
 | :--- | :--- | :--- |
@@ -369,7 +423,7 @@ Also:
 
 ---
 
-## 14. Known gotchas
+## 15. Known gotchas
 
 - **Gradle wrapper + network:** the wrapper needs `gradle-9.9.3`; offline machines may fail to download it. Use a cached 9.8.x/9.9.x distribution and `--offline` if dependencies are cached, and say so.
 - **Context path:** all frontend calls derive `APP_BASE`; tests cover `/market` as well as `/`. Do not hard-code `/api`.
@@ -381,7 +435,7 @@ Also:
 
 ---
 
-## 15. Multi-agent engineering roster
+## 16. Multi-agent engineering roster
 
 The project was built with a specialized multi-agent workflow. Roles remain useful as review lenses:
 
@@ -421,7 +475,7 @@ graph TD
 
 ---
 
-## 16. Handoff contracts
+## 17. Handoff contracts
 
 | Producer | Consumer | Contract |
 | :--- | :--- | :--- |

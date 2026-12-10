@@ -44,6 +44,10 @@ class MarketStreamBroadcasterTest {
         String snapshot = broadcaster.getInitialSnapshotJson();
         assertThat(snapshot).contains("RELIANCE.NS");
         assertThat(snapshot).contains("2500.5");
+
+        broadcaster.removeSymbol("reliance.ns");
+        assertThat(broadcaster.getLatestQuote("RELIANCE.NS")).isNull();
+        assertThat(broadcaster.getInitialSnapshotJson()).isEqualTo("[]");
     }
 
     @Test

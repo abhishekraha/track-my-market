@@ -333,22 +333,31 @@
     }
 
     /* Chart Timeframe Bar & Metrics HUD */
-    .chart-toolbar-row {
-      padding: 0.5rem 1.25rem;
+    .chart-toolbar-stack {
+      display: flex;
+      flex-direction: column;
       background-color: rgba(15, 23, 42, 0.7);
       border-bottom: 1px solid var(--border-subtle);
+    }
+    .chart-toolbar-row {
+      padding: 0.42rem 1.25rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
-      flex-wrap: nowrap !important;
+      flex-wrap: nowrap;
       overflow-x: auto;
       overflow-y: hidden;
-      min-height: 48px;
-      max-height: 48px;
-      height: 48px;
+      min-height: 40px;
       box-sizing: border-box;
       scrollbar-width: thin;
+    }
+    .chart-toolbar-row + .chart-toolbar-row {
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+      padding-top: 0.36rem;
+      padding-bottom: 0.36rem;
+      min-height: 36px;
+      background-color: rgba(15, 23, 42, 0.45);
     }
     .chart-toolbar-row::-webkit-scrollbar {
       height: 3px;
@@ -2879,6 +2888,400 @@
     .pnl-flat {
       color: var(--text-muted);
     }
+
+    /* Header Burger Menu & Storage Settings Modal */
+    .nav-menu-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .nav-burger-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-medium);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .nav-burger-btn:hover,
+    .nav-burger-btn[aria-expanded="true"] {
+      border-color: var(--accent-blue);
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    .nav-menu-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.62);
+      backdrop-filter: blur(2px);
+      z-index: 1190;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .nav-menu-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .nav-menu-dropdown {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(340px, 100vw);
+      padding: 1rem 1rem 1.25rem;
+      background: rgba(15, 23, 42, 0.99);
+      border-left: 1px solid var(--border-medium);
+      box-shadow: -16px 0 40px rgba(2, 6, 23, 0.72);
+      z-index: 1200;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      overflow-y: auto;
+      transform: translateX(100%);
+      visibility: hidden;
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.24s;
+    }
+
+    .nav-menu-dropdown.open {
+      transform: translateX(0);
+      visibility: visible;
+    }
+
+    .nav-drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .nav-drawer-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-main);
+    }
+
+    .nav-drawer-close {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid var(--border-medium);
+      color: var(--text-muted);
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      font-size: 1.1rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .nav-drawer-close:hover {
+      color: var(--text-main);
+      border-color: var(--accent-blue);
+    }
+
+    .nav-menu-dropdown .hud-chips {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem;
+      width: 100%;
+    }
+
+    .nav-menu-dropdown .hud-chip {
+      padding: 0.4rem 0.6rem;
+      min-width: 0;
+    }
+
+    .nav-menu-dropdown .aeron-telemetry-pill-btn {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .nav-menu-divider {
+      height: 1px;
+      background: rgba(148, 163, 184, 0.14);
+      margin: 0.1rem 0;
+    }
+
+    .nav-menu-section-lbl {
+      padding: 0.25rem 0.55rem 0.15rem;
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .storage-status-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 0.5rem 0.65rem;
+      border-radius: 7px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s, background-color 0.15s;
+      white-space: nowrap;
+    }
+
+    .storage-status-pill:hover {
+      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(30, 41, 59, 0.9);
+    }
+
+    .storage-status-dot {
+      width: 0.48rem;
+      height: 0.48rem;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.65);
+    }
+
+    .storage-status-pill.postgres .storage-status-dot {
+      background: #38bdf8;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
+    }
+
+    .storage-modal {
+      border: none;
+      padding: 0;
+      margin: auto;
+      background: transparent;
+      color: var(--text-main);
+      width: min(680px, calc(100vw - 2rem));
+      max-width: 680px;
+      max-height: calc(100vh - 2rem);
+    }
+
+    .storage-modal::backdrop {
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(3px);
+    }
+
+    .storage-modal-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-medium);
+      border-radius: 0.85rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      max-height: calc(100vh - 2rem);
+      overflow-y: auto;
+    }
+
+    .storage-modal-header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 1rem 1.25rem;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .storage-modal-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .storage-modal-close {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 0.4rem;
+      border: 1px solid var(--border-medium);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 1.15rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .storage-modal-close:hover {
+      color: var(--text-main);
+      border-color: var(--accent-blue);
+    }
+
+    .storage-modal-body {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      padding: 1.1rem 1.25rem 1.25rem;
+    }
+
+    .storage-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+
+    @media (max-width: 640px) {
+      .storage-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .storage-stat-box {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.55rem;
+      padding: 0.6rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .storage-stat-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .storage-stat-val {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .storage-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 640px) {
+      .storage-form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .storage-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .storage-field label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .storage-field input,
+    .storage-field select {
+      background: var(--bg-base);
+      border: 1px solid var(--border-medium);
+      border-radius: 0.45rem;
+      color: var(--text-main);
+      padding: 0.5rem 0.65rem;
+      font-size: 0.82rem;
+      font-family: var(--font-sans);
+    }
+
+    .storage-field input:focus,
+    .storage-field select:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+    }
+
+    .storage-feedback {
+      display: none;
+      padding: 0.6rem 0.8rem;
+      border-radius: 0.45rem;
+      font-size: 0.78rem;
+      font-weight: 500;
+      border: 1px solid transparent;
+    }
+
+    .storage-feedback.visible {
+      display: block;
+    }
+
+    .storage-feedback.success {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .storage-feedback.error {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+    }
+
+    .storage-feedback.info {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+
+    .storage-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      justify-content: flex-end;
+      padding-top: 0.25rem;
+    }
+
+    .storage-btn {
+      padding: 0.5rem 0.9rem;
+      border-radius: 0.45rem;
+      border: 1px solid var(--border-medium);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .storage-btn:hover:not(:disabled) {
+      border-color: var(--accent-blue);
+      background: var(--bg-card-hover);
+    }
+
+    .storage-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .storage-btn-primary {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #7dd3fc;
+    }
+
+    .storage-btn-migrate {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.55);
+      color: #6ee7b7;
+    }
   </style>
 </head>
 <body>
@@ -2903,35 +3306,8 @@
       </div>
     </div>
 
-    <!-- Latency HUD Badges & Alerts Trigger -->
+    <!-- Header Actions & Burger Menu -->
     <div class="header-right-actions">
-      <div class="hud-chips">
-        <div class="hud-chip">
-          <span class="hud-chip-label">Ingestion RTT</span>
-          <span id="hud-fetch-latency" class="hud-chip-val mono-num">-- ms</span>
-        </div>
-        <div class="hud-chip">
-          <span class="hud-chip-label">Aeron Bus Latency</span>
-          <span id="hud-bus-latency" class="hud-chip-val highlight-cyan mono-num">-- &mu;s</span>
-        </div>
-        <div class="hud-chip">
-          <span class="hud-chip-label">Ticks Processed</span>
-          <span id="hud-ticks-count" class="hud-chip-val highlight-emerald mono-num">0</span>
-        </div>
-        <div class="hud-chip">
-          <span class="hud-chip-label">Subscribed</span>
-          <span id="hud-symbols-count" class="hud-chip-val mono-num">0 symbols</span>
-        </div>
-        <!-- Clickable ⚡ AERON TELEMETRY pill -->
-        <button type="button" class="hud-chip aeron-telemetry-pill-btn" id="btn-aeron-telemetry-hud" onclick="openAeronTelemetryModal()" title="View Real-Time Aeron IPC & SBE v1 Engine Telemetry">
-          <span class="hud-chip-label" style="color: #38bdf8; display: flex; align-items: center; gap: 0.35rem;">
-            <span class="aeron-telemetry-dot"></span>
-            <span>⚡ AERON TELEMETRY</span>
-          </span>
-          <span id="hud-aeron-ring-status" class="hud-chip-val mono-num highlight-cyan" style="font-size: 0.82rem;">ZERO LAG &rarr;</span>
-        </button>
-      </div>
-
       <!-- Portfolio P&L Page Link -->
       <a id="btn-portfolio-page" class="btn-portfolio-pill" href="./portfolio" title="Open Portfolio P&L & Tax Visualizer">
         <svg class="portfolio-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -2951,6 +3327,56 @@
         <span>+ CREATE ALERT</span>
         <span id="alert-badge-count" class="alert-badge-count">0</span>
       </button>
+
+      <!-- Settings Burger Menu -->
+      <div class="nav-menu-wrap" id="navMenuWrap">
+        <button type="button" id="navMenuBtn" class="nav-burger-btn" aria-label="Open menu" aria-expanded="false" onclick="toggleNavMenu()" title="Menu">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div class="nav-menu-backdrop" id="navMenuBackdrop" onclick="closeNavMenu()"></div>
+        <div class="nav-menu-dropdown" id="navMenuDropdown" role="dialog" aria-modal="true" aria-label="Terminal Menu">
+          <div class="nav-drawer-header">
+            <span class="nav-drawer-title">Terminal Menu</span>
+            <button type="button" class="nav-drawer-close" aria-label="Close menu" onclick="closeNavMenu()">&times;</button>
+          </div>
+          <div class="nav-menu-section-lbl">Engine &amp; Telemetry</div>
+          <div class="hud-chips">
+            <div class="hud-chip">
+              <span class="hud-chip-label">Ingestion RTT</span>
+              <span id="hud-fetch-latency" class="hud-chip-val mono-num">-- ms</span>
+            </div>
+            <div class="hud-chip">
+              <span class="hud-chip-label">Aeron Bus Latency</span>
+              <span id="hud-bus-latency" class="hud-chip-val highlight-cyan mono-num">-- &mu;s</span>
+            </div>
+            <div class="hud-chip">
+              <span class="hud-chip-label">Ticks Processed</span>
+              <span id="hud-ticks-count" class="hud-chip-val highlight-emerald mono-num">0</span>
+            </div>
+            <div class="hud-chip">
+              <span class="hud-chip-label">Subscribed</span>
+              <span id="hud-symbols-count" class="hud-chip-val mono-num">0 symbols</span>
+            </div>
+            <button type="button" class="hud-chip aeron-telemetry-pill-btn" id="btn-aeron-telemetry-hud" onclick="openAeronTelemetryModal()" title="View Real-Time Aeron IPC & SBE v1 Engine Telemetry">
+              <span class="hud-chip-label" style="color: #38bdf8; display: flex; align-items: center; gap: 0.35rem;">
+                <span class="aeron-telemetry-dot"></span>
+                <span>⚡ AERON TELEMETRY</span>
+              </span>
+              <span id="hud-aeron-ring-status" class="hud-chip-val mono-num highlight-cyan" style="font-size: 0.82rem;">ZERO LAG &rarr;</span>
+            </button>
+          </div>
+          <div class="nav-menu-divider"></div>
+          <div class="nav-menu-section-lbl">Storage &amp; Backend</div>
+          <button type="button" id="storageStatusBtn" class="storage-status-pill" role="menuitem" onclick="openStorageModal()" title="Database Storage Settings &amp; Migration">
+            <span class="storage-status-dot"></span>
+            <span id="storageStatusLabel">DB: Local Encrypted</span>
+          </button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -2988,62 +3414,66 @@
           <div class="meta-tag"><span>LAST TICK:</span><strong id="chart-last-time" class="mono-num">--</strong></div>
         </div>
       </div>
-      <!-- Chart Toolbar: Timeframe Selector & Real-Time Metrics HUD -->
-      <div class="chart-toolbar-row">
-        <div class="timeframe-group" id="timeframe-selector">
-          <button type="button" class="btn-tf" data-tf="1h" onclick="selectTimeframe('1h')">1H</button>
-          <button type="button" class="btn-tf" data-tf="3h" onclick="selectTimeframe('3h')">3H</button>
-          <button type="button" class="btn-tf" data-tf="6h" onclick="selectTimeframe('6h')">6H</button>
-          <button type="button" class="btn-tf" data-tf="12h" onclick="selectTimeframe('12h')">12H</button>
-          <button type="button" class="btn-tf active" data-tf="1d" onclick="selectTimeframe('1d')">1D</button>
-          <button type="button" class="btn-tf" data-tf="3d" onclick="selectTimeframe('3d')">3D</button>
-          <button type="button" class="btn-tf" data-tf="1w" onclick="selectTimeframe('1w')">1W</button>
-          <button type="button" class="btn-tf" data-tf="1m" onclick="selectTimeframe('1m')">1M</button>
-          <button type="button" class="btn-tf" data-tf="6m" onclick="selectTimeframe('6m')">6M</button>
-          <button type="button" class="btn-tf" data-tf="1y" onclick="selectTimeframe('1y')">1Y</button>
-          <button type="button" class="btn-tf" data-tf="3y" onclick="selectTimeframe('3y')">3Y</button>
-          <button type="button" class="btn-tf" data-tf="5y" onclick="selectTimeframe('5y')">5Y</button>
-          <button type="button" class="btn-tf" data-tf="max" onclick="selectTimeframe('max')">ALL</button>
+      <!-- Chart Toolbar (2 lines): Line 1 = Timeframes + Toggles, Line 2 = Real-Time Metrics HUD -->
+      <div class="chart-toolbar-stack">
+        <div class="chart-toolbar-row">
+          <div class="timeframe-group" id="timeframe-selector">
+            <button type="button" class="btn-tf" data-tf="1h" onclick="selectTimeframe('1h')">1H</button>
+            <button type="button" class="btn-tf" data-tf="3h" onclick="selectTimeframe('3h')">3H</button>
+            <button type="button" class="btn-tf" data-tf="6h" onclick="selectTimeframe('6h')">6H</button>
+            <button type="button" class="btn-tf" data-tf="12h" onclick="selectTimeframe('12h')">12H</button>
+            <button type="button" class="btn-tf active" data-tf="1d" onclick="selectTimeframe('1d')">1D</button>
+            <button type="button" class="btn-tf" data-tf="3d" onclick="selectTimeframe('3d')">3D</button>
+            <button type="button" class="btn-tf" data-tf="1w" onclick="selectTimeframe('1w')">1W</button>
+            <button type="button" class="btn-tf" data-tf="1m" onclick="selectTimeframe('1m')">1M</button>
+            <button type="button" class="btn-tf" data-tf="6m" onclick="selectTimeframe('6m')">6M</button>
+            <button type="button" class="btn-tf" data-tf="1y" onclick="selectTimeframe('1y')">1Y</button>
+            <button type="button" class="btn-tf" data-tf="3y" onclick="selectTimeframe('3y')">3Y</button>
+            <button type="button" class="btn-tf" data-tf="5y" onclick="selectTimeframe('5y')">5Y</button>
+            <button type="button" class="btn-tf" data-tf="max" onclick="selectTimeframe('max')">ALL</button>
+          </div>
+
+          <!-- Timezone & Currency Flip Controls -->
+          <div class="display-toggles-group">
+            <button type="button" class="btn-toggle-switch" id="btn-toggle-tz" onclick="toggleTimezoneMode()" title="Toggle between machine local time and exchange market time">
+              <span class="toggle-icon">🕒</span>
+              <span class="toggle-label">Time:</span>
+              <span id="tz-mode-badge" class="toggle-badge active-local">LOCAL (IST)</span>
+            </button>
+            <button type="button" class="btn-toggle-switch" id="btn-toggle-currency" onclick="toggleCurrencyMode()" title="Click to toggle Native/Local currency. Right-click to cycle target currency (INR, USD, EUR, GBP, BRL, CNY)">
+              <span class="toggle-icon">💱</span>
+              <span class="toggle-label">Currency:</span>
+              <span id="currency-mode-badge" class="toggle-badge">NATIVE</span>
+            </button>
+          </div>
         </div>
 
-        <!-- Timezone & Currency Flip Controls -->
-        <div class="display-toggles-group">
-          <button type="button" class="btn-toggle-switch" id="btn-toggle-tz" onclick="toggleTimezoneMode()" title="Toggle between machine local time and exchange market time">
-            <span class="toggle-icon">🕒</span>
-            <span class="toggle-label">Time:</span>
-            <span id="tz-mode-badge" class="toggle-badge active-local">LOCAL (IST)</span>
-          </button>
-          <button type="button" class="btn-toggle-switch" id="btn-toggle-currency" onclick="toggleCurrencyMode()" title="Click to toggle Native/Local currency. Right-click to cycle target currency (INR, USD, EUR, GBP, BRL, CNY)">
-            <span class="toggle-icon">💱</span>
-            <span class="toggle-label">Currency:</span>
-            <span id="currency-mode-badge" class="toggle-badge">NATIVE</span>
-          </button>
-        </div>
-
-        <div class="chart-metrics-hud" id="chart-metrics-hud">
-          <div class="hud-stat-pill">
-            <span class="hud-stat-lbl">TF:</span>
-            <strong id="hud-stat-tf" class="mono-num">1D</strong>
-          </div>
-          <div class="hud-stat-pill">
-            <span class="hud-stat-lbl">POINT:</span>
-            <strong id="hud-stat-point" class="mono-num">--</strong>
-          </div>
-          <div class="hud-stat-pill">
-            <span class="hud-stat-lbl">TIME:</span>
-            <strong id="hud-stat-time" class="mono-num">--</strong>
-          </div>
-          <div class="hud-stat-pill">
-            <span class="hud-stat-lbl">HIGH:</span>
-            <strong id="hud-stat-high" class="mono-num">--</strong>
-          </div>
-          <div class="hud-stat-pill">
-            <span class="hud-stat-lbl">LOW:</span>
-            <strong id="hud-stat-low" class="mono-num">--</strong>
-          </div>
-          <div class="hud-stat-pill">
-            <span class="hud-stat-lbl">PERIOD CHG:</span>
-            <strong id="hud-stat-chg" class="mono-num">0.00%</strong>
+        <div class="chart-toolbar-row">
+          <div class="chart-metrics-hud" id="chart-metrics-hud">
+            <div class="hud-stat-pill">
+              <span class="hud-stat-lbl">TF:</span>
+              <strong id="hud-stat-tf" class="mono-num">1D</strong>
+            </div>
+            <div class="hud-stat-pill">
+              <span class="hud-stat-lbl">POINT:</span>
+              <strong id="hud-stat-point" class="mono-num">--</strong>
+            </div>
+            <div class="hud-stat-pill">
+              <span class="hud-stat-lbl">TIME:</span>
+              <strong id="hud-stat-time" class="mono-num">--</strong>
+            </div>
+            <div class="hud-stat-pill">
+              <span class="hud-stat-lbl">HIGH:</span>
+              <strong id="hud-stat-high" class="mono-num">--</strong>
+            </div>
+            <div class="hud-stat-pill">
+              <span class="hud-stat-lbl">LOW:</span>
+              <strong id="hud-stat-low" class="mono-num">--</strong>
+            </div>
+            <div class="hud-stat-pill">
+              <span class="hud-stat-lbl">PERIOD CHG:</span>
+              <strong id="hud-stat-chg" class="mono-num">0.00%</strong>
+            </div>
           </div>
         </div>
       </div>
@@ -3611,6 +4041,89 @@
   <div id="toast-container" class="toast-container"></div>
 
   <!-- Terminal Client Logic -->
+  <!-- Database Settings & Migration Modal -->
+  <dialog id="storageModal" class="storage-modal" aria-label="Database Settings and Migration">
+    <div class="storage-modal-card">
+      <div class="storage-modal-header">
+        <span class="storage-modal-title">Database Settings &amp; Migration</span>
+        <button type="button" class="storage-modal-close" onclick="closeStorageModal()" aria-label="Close">&times;</button>
+      </div>
+      <div class="storage-modal-body">
+        <div class="storage-summary-grid">
+          <div class="storage-stat-box">
+            <span class="storage-stat-label">Active Backend</span>
+            <span id="storageModeBadge" class="storage-stat-val">Local Encrypted</span>
+          </div>
+          <div class="storage-stat-box">
+            <span class="storage-stat-label">Watchlist</span>
+            <span id="storageWatchlistCount" class="storage-stat-val mono-num">0</span>
+          </div>
+          <div class="storage-stat-box">
+            <span class="storage-stat-label">Holding Lots</span>
+            <span id="storageLotCount" class="storage-stat-val mono-num">0</span>
+          </div>
+          <div class="storage-stat-box">
+            <span class="storage-stat-label">Last Migration</span>
+            <span id="storageLastMigration" class="storage-stat-val mono-num">Never</span>
+          </div>
+        </div>
+
+        <div class="storage-form-grid">
+          <div class="storage-field">
+            <label for="pgHostInput">PostgreSQL Host</label>
+            <input id="pgHostInput" type="text" placeholder="localhost" autocomplete="off">
+          </div>
+          <div class="storage-field">
+            <label for="pgPortInput">Port</label>
+            <input id="pgPortInput" type="number" min="1" max="65535" value="5432">
+          </div>
+          <div class="storage-field">
+            <label for="pgDatabaseInput">Database</label>
+            <input id="pgDatabaseInput" type="text" placeholder="track_my_market" autocomplete="off">
+          </div>
+          <div class="storage-field">
+            <label for="pgUsernameInput">Username</label>
+            <input id="pgUsernameInput" type="text" placeholder="postgres" autocomplete="off">
+          </div>
+          <div class="storage-field">
+            <label for="pgPasswordInput">Password</label>
+            <input id="pgPasswordInput" type="password" placeholder="Enter password" autocomplete="new-password">
+          </div>
+          <div class="storage-field">
+            <label for="pgSslModeSelect">SSL Mode</label>
+            <select id="pgSslModeSelect">
+              <option value="prefer" selected>prefer</option>
+              <option value="allow">allow</option>
+              <option value="require">require</option>
+              <option value="verify-ca">verify-ca</option>
+              <option value="verify-full">verify-full</option>
+              <option value="disable">disable</option>
+            </select>
+          </div>
+          <div class="storage-field">
+            <label for="pgSchemaInput">Schema</label>
+            <input id="pgSchemaInput" type="text" value="public" autocomplete="off">
+          </div>
+          <div class="storage-field">
+            <label for="pgMigrationStrategySelect">Migration Strategy</label>
+            <select id="pgMigrationStrategySelect">
+              <option value="MERGE" selected>MERGE (Combine Local &amp; Remote)</option>
+              <option value="REPLACE">REPLACE (Overwrite Remote)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="storageFeedbackBanner" class="storage-feedback" role="status" aria-live="polite"></div>
+
+        <div class="storage-actions">
+          <button type="button" id="btnStorageTest" class="storage-btn" onclick="testStorageConnection()">Test Connection</button>
+          <button type="button" id="btnStorageSave" class="storage-btn storage-btn-primary" onclick="saveStorageCredentials()">Save Encrypted Credentials</button>
+          <button type="button" id="btnStorageMigrate" class="storage-btn storage-btn-migrate" onclick="migrateStorageToPostgres()">Migrate Local &rarr; PostgreSQL</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <script>
     // --- Application State ---
     // Escape utility for safe DOM injection
@@ -3684,6 +4197,7 @@
       chartSummary: null,
       quotes: new Map(),           // symbol -> { price, prevPrice, initialPrice, isin, sedol, ric, quoteTime, fetchDurationMs, busLatencyUs, provider }
       subscribedSymbols: new Set(),
+      symbolsLoaded: false,
       symbolStatuses: new Map(),   // symbol -> { status: 'OK'|'ERROR', message: string, isTradable: boolean, marketState: string, companyName: string }
       previousCloses: new Map(),   // symbol -> previous close price
       companyNames: new Map(),
@@ -4822,9 +5336,13 @@
       };
 
       state.quotes.set(symbol, quote);
-      state.subscribedSymbols.add(symbol);
-
       pushTickToChart(symbol, quote.price, quote.quoteTime);
+
+      if (state.symbolsLoaded && !state.subscribedSymbols.has(symbol)) {
+        return;
+      }
+
+      state.subscribedSymbols.add(symbol);
       renderRow(quote, oldPrice);
 
       if (state.activeSymbol === symbol) {
@@ -5109,7 +5627,17 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const symbols = await res.json();
         if (Array.isArray(symbols)) {
-          symbols.forEach(s => state.subscribedSymbols.add(s));
+          const allowed = new Set(symbols);
+          state.subscribedSymbols = allowed;
+          state.symbolsLoaded = true;
+          document.querySelectorAll('#watchlist-tbody tr[data-symbol]').forEach(tr => {
+            if (!allowed.has(tr.dataset.symbol)) {
+              tr.remove();
+            }
+          });
+          if (state.activeSymbol && !allowed.has(state.activeSymbol)) {
+            state.activeSymbol = null;
+          }
           updateWatchlistBadges();
           if (!state.activeSymbol && symbols.length > 0) {
             const preferred = symbols.includes('RELIANCE.NS') ? 'RELIANCE.NS' : symbols[0];
@@ -5174,6 +5702,7 @@
           throw new Error(errText || `Failed to remove symbol (${res.status})`);
         }
 
+        state.quotes.delete(symbol);
         removeRowFromDom(symbol);
         showToast(`Unsubscribed from ${symbol}`, 'info');
       } catch (err) {
@@ -6153,6 +6682,7 @@
     };
 
     function openAeronTelemetryModal() {
+      closeNavMenu();
       aeronTelemetryModalOpen = true;
       const modal = document.getElementById('aeron-telemetry-modal');
       if (modal) {
@@ -6466,9 +6996,244 @@
       loadSymbols();
       loadAlerts();
       loadPortfolio();
+      loadStorageStatus();
       connectSse();
       fetchAeronTelemetry();
     });
+
+    // --- Database Settings & Migration ---
+    const APP_BASE = window.location.pathname.replace(/\/(?:index\.html)?$/, '');
+    let storageState = {
+      mode: 'LOCAL_ENCRYPTED',
+      postgresConfigured: false,
+      postgres: null
+    };
+
+    function setStorageFeedback(type, message) {
+      const banner = document.getElementById('storageFeedbackBanner');
+      if (!banner) return;
+      if (!message) {
+        banner.className = 'storage-feedback';
+        banner.textContent = '';
+        return;
+      }
+      banner.className = `storage-feedback visible ${type}`;
+      banner.textContent = message;
+    }
+
+    function formatStorageTimestamp(epochMs) {
+      if (!epochMs || epochMs <= 0) return 'Never';
+      try {
+        return new Date(epochMs).toLocaleString();
+      } catch (_) {
+        return String(epochMs);
+      }
+    }
+
+    function applyStorageStatus(data) {
+      if (!data) return;
+      storageState = {
+        mode: data.mode || 'LOCAL_ENCRYPTED',
+        postgresConfigured: Boolean(data.postgresConfigured),
+        postgres: data.postgres || null
+      };
+
+      const isPg = storageState.mode === 'POSTGRES';
+      const btn = document.getElementById('storageStatusBtn');
+      const label = document.getElementById('storageStatusLabel');
+      if (btn) btn.classList.toggle('postgres', isPg);
+      if (label) label.textContent = isPg ? 'DB: PostgreSQL' : 'DB: Local Encrypted';
+
+      const badge = document.getElementById('storageModeBadge');
+      if (badge) badge.textContent = isPg ? 'PostgreSQL' : 'Local Encrypted';
+      const wl = document.getElementById('storageWatchlistCount');
+      if (wl) wl.textContent = String(data.watchlistCount ?? 0);
+      const lots = document.getElementById('storageLotCount');
+      if (lots) lots.textContent = String(data.lotCount ?? 0);
+      const mig = document.getElementById('storageLastMigration');
+      if (mig) mig.textContent = formatStorageTimestamp(data.lastMigrationEpochMs);
+
+      const pg = data.postgres;
+      const pwdInput = document.getElementById('pgPasswordInput');
+      if (pg) {
+        const hostEl = document.getElementById('pgHostInput');
+        const portEl = document.getElementById('pgPortInput');
+        const dbEl = document.getElementById('pgDatabaseInput');
+        const userEl = document.getElementById('pgUsernameInput');
+        const sslEl = document.getElementById('pgSslModeSelect');
+        const schemaEl = document.getElementById('pgSchemaInput');
+        if (hostEl && pg.host) hostEl.value = pg.host;
+        if (portEl && pg.port) portEl.value = pg.port;
+        if (dbEl && pg.database) dbEl.value = pg.database;
+        if (userEl && pg.username) userEl.value = pg.username;
+        if (sslEl && pg.sslMode) sslEl.value = pg.sslMode;
+        if (schemaEl && pg.schema) schemaEl.value = pg.schema;
+      }
+      if (pwdInput) {
+        pwdInput.placeholder = storageState.postgresConfigured
+          ? '•••••••• (configured — leave blank to keep)'
+          : 'Enter password';
+      }
+    }
+
+    async function loadStorageStatus() {
+      try {
+        const resp = await fetch(`${APP_BASE}/api/storage/status`);
+        if (!resp.ok) return;
+        const data = await resp.json();
+        applyStorageStatus(data);
+      } catch (err) {
+        console.warn('Could not load storage status:', err);
+      }
+    }
+
+    function toggleNavMenu(force) {
+      const dropdown = document.getElementById('navMenuDropdown');
+      const backdrop = document.getElementById('navMenuBackdrop');
+      const btn = document.getElementById('navMenuBtn');
+      if (!dropdown || !btn) return;
+      const shouldOpen = typeof force === 'boolean' ? force : !dropdown.classList.contains('open');
+      dropdown.classList.toggle('open', shouldOpen);
+      if (backdrop) backdrop.classList.toggle('open', shouldOpen);
+      btn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    }
+
+    function closeNavMenu() {
+      toggleNavMenu(false);
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('navMenuWrap');
+      if (wrap && !wrap.contains(e.target)) {
+        closeNavMenu();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeNavMenu();
+      }
+    });
+
+    function openStorageModal() {
+      closeNavMenu();
+      setStorageFeedback('', '');
+      loadStorageStatus();
+      const modal = document.getElementById('storageModal');
+      if (modal && typeof modal.showModal === 'function') {
+        modal.showModal();
+      }
+    }
+
+    function closeStorageModal() {
+      const modal = document.getElementById('storageModal');
+      if (modal && typeof modal.close === 'function') {
+        modal.close();
+      }
+    }
+
+    function readPostgresFormPayload() {
+      const host = (document.getElementById('pgHostInput')?.value || '').trim();
+      const portRaw = (document.getElementById('pgPortInput')?.value ?? '').trim();
+      const parsedPort = portRaw === '' ? 5432 : Number.parseInt(portRaw, 10);
+      const port = Number.isNaN(parsedPort) ? portRaw : parsedPort;
+      const database = (document.getElementById('pgDatabaseInput')?.value || '').trim();
+      const username = (document.getElementById('pgUsernameInput')?.value || '').trim();
+      const password = document.getElementById('pgPasswordInput')?.value || '';
+      const sslMode = document.getElementById('pgSslModeSelect')?.value || 'prefer';
+      const schema = (document.getElementById('pgSchemaInput')?.value || 'public').trim() || 'public';
+
+      return { host, port, database, username, password, sslMode, schema };
+    }
+
+    function setStorageBusy(busy) {
+      ['btnStorageTest', 'btnStorageSave', 'btnStorageMigrate'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = busy;
+      });
+    }
+
+    async function testStorageConnection() {
+      setStorageBusy(true);
+      setStorageFeedback('info', 'Testing PostgreSQL connection...');
+      try {
+        const creds = readPostgresFormPayload(true);
+        const resp = await fetch(`${APP_BASE}/api/storage/postgres/test`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(creds || {})
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          setStorageFeedback('error', data.error || `Connection test failed (${resp.status})`);
+          return;
+        }
+        setStorageFeedback('success', 'PostgreSQL connection succeeded.');
+      } catch (err) {
+        setStorageFeedback('error', err.message || 'Connection test failed.');
+      } finally {
+        setStorageBusy(false);
+      }
+    }
+
+    async function saveStorageCredentials() {
+      setStorageBusy(true);
+      setStorageFeedback('info', 'Encrypting and saving PostgreSQL credentials...');
+      try {
+        const creds = readPostgresFormPayload(false);
+        const resp = await fetch(`${APP_BASE}/api/storage/postgres/config`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(creds)
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          setStorageFeedback('error', data.error || `Failed to save credentials (${resp.status})`);
+          return;
+        }
+        const pwdInput = document.getElementById('pgPasswordInput');
+        if (pwdInput) pwdInput.value = '';
+        await loadStorageStatus();
+        setStorageFeedback('success', 'PostgreSQL credentials encrypted and saved locally.');
+      } catch (err) {
+        setStorageFeedback('error', err.message || 'Failed to save credentials.');
+      } finally {
+        setStorageBusy(false);
+      }
+    }
+
+    async function migrateStorageToPostgres() {
+      setStorageBusy(true);
+      setStorageFeedback('info', 'Migrating local watchlist & portfolio to PostgreSQL...');
+      try {
+        const strategy = document.getElementById('pgMigrationStrategySelect')?.value || 'MERGE';
+        const creds = readPostgresFormPayload(true);
+        const payload = creds ? { ...creds, strategy } : { strategy };
+        const resp = await fetch(`${APP_BASE}/api/storage/migrate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          setStorageFeedback('error', data.error || `Migration failed (${resp.status})`);
+          return;
+        }
+        const pwdInput = document.getElementById('pgPasswordInput');
+        if (pwdInput) pwdInput.value = '';
+        await loadStorageStatus();
+        if (typeof loadSymbols === 'function') await loadSymbols();
+        if (typeof loadPortfolio === 'function') await loadPortfolio();
+        setStorageFeedback(
+          'success',
+          `Migrated ${data.watchlistCount ?? 0} symbols and ${data.lotCount ?? 0} holding lots to PostgreSQL (${data.strategy || strategy}).`
+        );
+      } catch (err) {
+        setStorageFeedback('error', err.message || 'Migration failed.');
+      } finally {
+        setStorageBusy(false);
+      }
+    }
   </script>
 </body>
 </html>

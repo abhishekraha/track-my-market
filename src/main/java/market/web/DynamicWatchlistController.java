@@ -19,9 +19,15 @@ public class DynamicWatchlistController {
         Pattern.compile("^[A-Z0-9_.-]+$");
 
     private final MarketDataProvider provider;
+    private final WatchlistRepository watchlistRepository;
 
     public DynamicWatchlistController(MarketDataProvider provider) {
+        this(provider, null);
+    }
+
+    public DynamicWatchlistController(MarketDataProvider provider, WatchlistRepository watchlistRepository) {
         this.provider = Objects.requireNonNull(provider, "provider must not be null");
+        this.watchlistRepository = watchlistRepository;
     }
 
     /**
@@ -31,7 +37,9 @@ public class DynamicWatchlistController {
      * @return JSON array string of subscribed symbols
      */
     public String handleGetSymbolsJson() {
-        List<String> symbols = provider.getSubscribedSymbols();
+        List<String> symbols = (watchlistRepository != null)
+            ? watchlistRepository.getSymbols()
+            : provider.getSubscribedSymbols();
         return formatSymbolsJson(symbols);
     }
 
@@ -141,7 +149,11 @@ public class DynamicWatchlistController {
         String rawSymbol = matcher.group(1);
         String normalizedSymbol = normalizeSymbol(rawSymbol);
 
-        provider.subscribe(List.of(normalizedSymbol));
+        if (watchlistRepository != null) {
+            watchlistRepository.addSymbol(normalizedSymbol);
+        } else {
+            provider.subscribe(List.of(normalizedSymbol));
+        }
         return handleGetSymbolsJson();
     }
 
@@ -158,7 +170,11 @@ public class DynamicWatchlistController {
         }
 
         String normalizedSymbol = normalizeSymbol(symbol);
-        provider.unsubscribe(normalizedSymbol);
+        if (watchlistRepository != null) {
+            watchlistRepository.removeSymbol(normalizedSymbol);
+        } else {
+            provider.unsubscribe(normalizedSymbol);
+        }
         return handleGetSymbolsJson();
     }
 

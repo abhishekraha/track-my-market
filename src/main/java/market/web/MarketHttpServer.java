@@ -6,6 +6,7 @@ import market.alert.AlertController;
 import market.bus.aeron.AeronTelemetryCollector;
 import market.portfolio.PortfolioController;
 import market.portfolio.tax.TaxController;
+import market.storage.StorageController;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -46,6 +47,7 @@ public class MarketHttpServer {
     private final AlertController alertController;
     private final PortfolioController portfolioController;
     private final TaxController taxController;
+    private final StorageController storageController;
 
     public MarketHttpServer(
         String bindHost,
@@ -90,12 +92,37 @@ public class MarketHttpServer {
         AlertController alertController,
         PortfolioController portfolioController
     ) throws IOException {
+        this(
+            bindHost,
+            port,
+            contextPath,
+            broadcaster,
+            watchlistController,
+            telemetryCollector,
+            alertController,
+            portfolioController,
+            null
+        );
+    }
+
+    public MarketHttpServer(
+        String bindHost,
+        int port,
+        String contextPath,
+        MarketStreamBroadcaster broadcaster,
+        DynamicWatchlistController watchlistController,
+        AeronTelemetryCollector telemetryCollector,
+        AlertController alertController,
+        PortfolioController portfolioController,
+        StorageController storageController
+    ) throws IOException {
         this.broadcaster = Objects.requireNonNull(broadcaster, "broadcaster must not be null");
         this.watchlistController = Objects.requireNonNull(watchlistController, "watchlistController must not be null");
         this.telemetryCollector = (telemetryCollector != null) ? telemetryCollector : new AeronTelemetryCollector();
         this.alertController = alertController;
         this.portfolioController = portfolioController;
         this.taxController = (portfolioController != null) ? new TaxController(portfolioController.getRepository()) : null;
+        this.storageController = storageController;
         this.contextPath = normalizeContextPath(contextPath);
 
         this.server = HttpServer.create(new InetSocketAddress(bindHost, port), 0);
@@ -139,6 +166,7 @@ public class MarketHttpServer {
         server.createContext(fullPath("/api/aeron/stats"), this::handleAeronStats);
         server.createContext(fullPath("/api/alerts"), this::handleAlerts);
         server.createContext(fullPath("/api/portfolio"), this::handlePortfolio);
+        server.createContext(fullPath("/api/storage"), this::handleStorage);
         server.createContext(baseContext, this::handleStatic);
     }
 
@@ -271,6 +299,7 @@ public class MarketHttpServer {
                     }
                     String symbol = URLDecoder.decode(rawSymbol, StandardCharsets.UTF_8);
                     String json = watchlistController.handleRemoveSymbolJson(symbol);
+                    broadcaster.removeSymbol(symbol);
                     sendJson(exchange, 200, json);
                 }
                 default -> {
@@ -519,6 +548,45 @@ public class MarketHttpServer {
                     sendJson(exchange, 200, taxController.handleGetCountriesJson());
                 }
                 case "/tax/estimate" -> dispatchJsonBody(exchange, method, false, taxController::handleEstimateTaxJson);
+                default -> sendError(exchange, 404, "Not Found");
+            }
+        } catch (IllegalArgumentException e) {
+            sendError(exchange, 400, e.getMessage());
+        } catch (Exception e) {
+            sendError(exchange, 500, "Internal Server Error: " + e.getMessage());
+        }
+    }
+
+    private void handleStorage(HttpExchange exchange) throws IOException {
+        if (storageController == null) {
+            sendError(exchange, 503, "Storage management not available");
+            return;
+        }
+
+        String method = exchange.getRequestMethod().toUpperCase();
+        String path = exchange.getRequestURI().getPath();
+        String storageBase = fullPath("/api/storage");
+
+        String relPath = path.substring(storageBase.length());
+        if (relPath.endsWith("/") && relPath.length() > 1) {
+            relPath = relPath.substring(0, relPath.length() - 1);
+        }
+
+        try {
+            switch (relPath) {
+                case "/status" -> {
+                    if (!"GET".equals(method)) {
+                        sendMethodNotAllowed(exchange);
+                        return;
+                    }
+                    sendJson(exchange, 200, storageController.handleGetStatusJson());
+                }
+                case "/postgres/test" ->
+                    dispatchJsonBody(exchange, method, false, storageController::handleTestPostgresJson);
+                case "/postgres/config" ->
+                    dispatchJsonBody(exchange, method, false, storageController::handleSavePostgresConfigJson);
+                case "/migrate" ->
+                    dispatchJsonBody(exchange, method, false, storageController::handleMigrateJson);
                 default -> sendError(exchange, 404, "Not Found");
             }
         } catch (IllegalArgumentException e) {
