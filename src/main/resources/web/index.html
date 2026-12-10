@@ -2920,8 +2920,8 @@
       position: absolute;
       top: calc(100% + 0.5rem);
       right: 0;
-      min-width: 220px;
-      padding: 0.4rem;
+      width: min(300px, calc(100vw - 1.5rem));
+      padding: 0.6rem;
       border-radius: 10px;
       background: rgba(15, 23, 42, 0.98);
       border: 1px solid var(--border-medium);
@@ -2929,11 +2929,37 @@
       z-index: 1200;
       display: none;
       flex-direction: column;
-      gap: 0.25rem;
+      gap: 0.45rem;
     }
 
     .nav-menu-dropdown.open {
       display: flex;
+    }
+
+    .nav-menu-dropdown .hud-chips {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem;
+      width: 100%;
+    }
+
+    .nav-menu-dropdown .hud-chip {
+      padding: 0.4rem 0.6rem;
+      min-width: 0;
+    }
+
+    .nav-menu-dropdown .aeron-telemetry-pill-btn {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .nav-menu-divider {
+      height: 1px;
+      background: rgba(148, 163, 184, 0.14);
+      margin: 0.1rem 0;
     }
 
     .nav-menu-section-lbl {
@@ -3222,35 +3248,8 @@
       </div>
     </div>
 
-    <!-- Latency HUD Badges & Alerts Trigger -->
+    <!-- Header Actions & Burger Menu -->
     <div class="header-right-actions">
-      <div class="hud-chips">
-        <div class="hud-chip">
-          <span class="hud-chip-label">Ingestion RTT</span>
-          <span id="hud-fetch-latency" class="hud-chip-val mono-num">-- ms</span>
-        </div>
-        <div class="hud-chip">
-          <span class="hud-chip-label">Aeron Bus Latency</span>
-          <span id="hud-bus-latency" class="hud-chip-val highlight-cyan mono-num">-- &mu;s</span>
-        </div>
-        <div class="hud-chip">
-          <span class="hud-chip-label">Ticks Processed</span>
-          <span id="hud-ticks-count" class="hud-chip-val highlight-emerald mono-num">0</span>
-        </div>
-        <div class="hud-chip">
-          <span class="hud-chip-label">Subscribed</span>
-          <span id="hud-symbols-count" class="hud-chip-val mono-num">0 symbols</span>
-        </div>
-        <!-- Clickable ⚡ AERON TELEMETRY pill -->
-        <button type="button" class="hud-chip aeron-telemetry-pill-btn" id="btn-aeron-telemetry-hud" onclick="openAeronTelemetryModal()" title="View Real-Time Aeron IPC & SBE v1 Engine Telemetry">
-          <span class="hud-chip-label" style="color: #38bdf8; display: flex; align-items: center; gap: 0.35rem;">
-            <span class="aeron-telemetry-dot"></span>
-            <span>⚡ AERON TELEMETRY</span>
-          </span>
-          <span id="hud-aeron-ring-status" class="hud-chip-val mono-num highlight-cyan" style="font-size: 0.82rem;">ZERO LAG &rarr;</span>
-        </button>
-      </div>
-
       <!-- Portfolio P&L Page Link -->
       <a id="btn-portfolio-page" class="btn-portfolio-pill" href="./portfolio" title="Open Portfolio P&L & Tax Visualizer">
         <svg class="portfolio-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -3281,6 +3280,33 @@
           </svg>
         </button>
         <div class="nav-menu-dropdown" id="navMenuDropdown" role="menu">
+          <div class="nav-menu-section-lbl">Engine &amp; Telemetry</div>
+          <div class="hud-chips">
+            <div class="hud-chip">
+              <span class="hud-chip-label">Ingestion RTT</span>
+              <span id="hud-fetch-latency" class="hud-chip-val mono-num">-- ms</span>
+            </div>
+            <div class="hud-chip">
+              <span class="hud-chip-label">Aeron Bus Latency</span>
+              <span id="hud-bus-latency" class="hud-chip-val highlight-cyan mono-num">-- &mu;s</span>
+            </div>
+            <div class="hud-chip">
+              <span class="hud-chip-label">Ticks Processed</span>
+              <span id="hud-ticks-count" class="hud-chip-val highlight-emerald mono-num">0</span>
+            </div>
+            <div class="hud-chip">
+              <span class="hud-chip-label">Subscribed</span>
+              <span id="hud-symbols-count" class="hud-chip-val mono-num">0 symbols</span>
+            </div>
+            <button type="button" class="hud-chip aeron-telemetry-pill-btn" id="btn-aeron-telemetry-hud" onclick="openAeronTelemetryModal()" title="View Real-Time Aeron IPC & SBE v1 Engine Telemetry">
+              <span class="hud-chip-label" style="color: #38bdf8; display: flex; align-items: center; gap: 0.35rem;">
+                <span class="aeron-telemetry-dot"></span>
+                <span>⚡ AERON TELEMETRY</span>
+              </span>
+              <span id="hud-aeron-ring-status" class="hud-chip-val mono-num highlight-cyan" style="font-size: 0.82rem;">ZERO LAG &rarr;</span>
+            </button>
+          </div>
+          <div class="nav-menu-divider"></div>
           <div class="nav-menu-section-lbl">Storage &amp; Backend</div>
           <button type="button" id="storageStatusBtn" class="storage-status-pill" role="menuitem" onclick="openStorageModal()" title="Database Storage Settings &amp; Migration">
             <span class="storage-status-dot"></span>
@@ -6593,6 +6619,7 @@
     };
 
     function openAeronTelemetryModal() {
+      closeNavMenu();
       aeronTelemetryModalOpen = true;
       const modal = document.getElementById('aeron-telemetry-modal');
       if (modal) {
