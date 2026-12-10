@@ -333,22 +333,31 @@
     }
 
     /* Chart Timeframe Bar & Metrics HUD */
-    .chart-toolbar-row {
-      padding: 0.5rem 1.25rem;
+    .chart-toolbar-stack {
+      display: flex;
+      flex-direction: column;
       background-color: rgba(15, 23, 42, 0.7);
       border-bottom: 1px solid var(--border-subtle);
+    }
+    .chart-toolbar-row {
+      padding: 0.42rem 1.25rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
-      flex-wrap: nowrap !important;
+      flex-wrap: nowrap;
       overflow-x: auto;
       overflow-y: hidden;
-      min-height: 48px;
-      max-height: 48px;
-      height: 48px;
+      min-height: 40px;
       box-sizing: border-box;
       scrollbar-width: thin;
+    }
+    .chart-toolbar-row + .chart-toolbar-row {
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+      padding-top: 0.36rem;
+      padding-bottom: 0.36rem;
+      min-height: 36px;
+      background-color: rgba(15, 23, 42, 0.45);
     }
     .chart-toolbar-row::-webkit-scrollbar {
       height: 3px;
@@ -2880,27 +2889,84 @@
       color: var(--text-muted);
     }
 
-    /* Storage Status Pill & Database Settings Modal */
-    .storage-status-pill {
+    /* Header Burger Menu & Storage Settings Modal */
+    .nav-menu-wrap {
+      position: relative;
       display: inline-flex;
       align-items: center;
-      gap: 0.42rem;
-      padding: 0.36rem 0.72rem;
-      border-radius: 9999px;
+    }
+
+    .nav-burger-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
       background: rgba(15, 23, 42, 0.9);
       border: 1px solid var(--border-medium);
       color: var(--text-main);
-      font-size: 0.72rem;
-      font-weight: 600;
-      letter-spacing: 0.02em;
       cursor: pointer;
       transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .nav-burger-btn:hover,
+    .nav-burger-btn[aria-expanded="true"] {
+      border-color: var(--accent-blue);
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    .nav-menu-dropdown {
+      position: absolute;
+      top: calc(100% + 0.5rem);
+      right: 0;
+      min-width: 220px;
+      padding: 0.4rem;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.98);
+      border: 1px solid var(--border-medium);
+      box-shadow: 0 14px 32px rgba(2, 6, 23, 0.65);
+      z-index: 1200;
+      display: none;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .nav-menu-dropdown.open {
+      display: flex;
+    }
+
+    .nav-menu-section-lbl {
+      padding: 0.25rem 0.55rem 0.15rem;
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .storage-status-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 0.5rem 0.65rem;
+      border-radius: 7px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s, background-color 0.15s;
       white-space: nowrap;
     }
 
     .storage-status-pill:hover {
-      border-color: var(--accent-blue);
-      background: rgba(30, 41, 59, 0.95);
+      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(30, 41, 59, 0.9);
     }
 
     .storage-status-dot {
@@ -3185,12 +3251,6 @@
         </button>
       </div>
 
-      <!-- Database Storage Status Pill -->
-      <button type="button" id="storageStatusBtn" class="storage-status-pill" onclick="openStorageModal()" title="Database Storage Settings &amp; Migration">
-        <span class="storage-status-dot"></span>
-        <span id="storageStatusLabel">DB: Local Encrypted</span>
-      </button>
-
       <!-- Portfolio P&L Page Link -->
       <a id="btn-portfolio-page" class="btn-portfolio-pill" href="./portfolio" title="Open Portfolio P&L & Tax Visualizer">
         <svg class="portfolio-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -3210,6 +3270,24 @@
         <span>+ CREATE ALERT</span>
         <span id="alert-badge-count" class="alert-badge-count">0</span>
       </button>
+
+      <!-- Settings Burger Menu -->
+      <div class="nav-menu-wrap" id="navMenuWrap">
+        <button type="button" id="navMenuBtn" class="nav-burger-btn" aria-label="Open menu" aria-expanded="false" onclick="toggleNavMenu()" title="Menu">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div class="nav-menu-dropdown" id="navMenuDropdown" role="menu">
+          <div class="nav-menu-section-lbl">Storage &amp; Backend</div>
+          <button type="button" id="storageStatusBtn" class="storage-status-pill" role="menuitem" onclick="openStorageModal()" title="Database Storage Settings &amp; Migration">
+            <span class="storage-status-dot"></span>
+            <span id="storageStatusLabel">DB: Local Encrypted</span>
+          </button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -3247,62 +3325,66 @@
           <div class="meta-tag"><span>LAST TICK:</span><strong id="chart-last-time" class="mono-num">--</strong></div>
         </div>
       </div>
-      <!-- Chart Toolbar: Timeframe Selector & Real-Time Metrics HUD -->
-      <div class="chart-toolbar-row">
-        <div class="timeframe-group" id="timeframe-selector">
-          <button type="button" class="btn-tf" data-tf="1h" onclick="selectTimeframe('1h')">1H</button>
-          <button type="button" class="btn-tf" data-tf="3h" onclick="selectTimeframe('3h')">3H</button>
-          <button type="button" class="btn-tf" data-tf="6h" onclick="selectTimeframe('6h')">6H</button>
-          <button type="button" class="btn-tf" data-tf="12h" onclick="selectTimeframe('12h')">12H</button>
-          <button type="button" class="btn-tf active" data-tf="1d" onclick="selectTimeframe('1d')">1D</button>
-          <button type="button" class="btn-tf" data-tf="3d" onclick="selectTimeframe('3d')">3D</button>
-          <button type="button" class="btn-tf" data-tf="1w" onclick="selectTimeframe('1w')">1W</button>
-          <button type="button" class="btn-tf" data-tf="1m" onclick="selectTimeframe('1m')">1M</button>
-          <button type="button" class="btn-tf" data-tf="6m" onclick="selectTimeframe('6m')">6M</button>
-          <button type="button" class="btn-tf" data-tf="1y" onclick="selectTimeframe('1y')">1Y</button>
-          <button type="button" class="btn-tf" data-tf="3y" onclick="selectTimeframe('3y')">3Y</button>
-          <button type="button" class="btn-tf" data-tf="5y" onclick="selectTimeframe('5y')">5Y</button>
-          <button type="button" class="btn-tf" data-tf="max" onclick="selectTimeframe('max')">ALL</button>
+      <!-- Chart Toolbar (2 lines): Line 1 = Timeframes + Toggles, Line 2 = Real-Time Metrics HUD -->
+      <div class="chart-toolbar-stack">
+        <div class="chart-toolbar-row">
+          <div class="timeframe-group" id="timeframe-selector">
+            <button type="button" class="btn-tf" data-tf="1h" onclick="selectTimeframe('1h')">1H</button>
+            <button type="button" class="btn-tf" data-tf="3h" onclick="selectTimeframe('3h')">3H</button>
+            <button type="button" class="btn-tf" data-tf="6h" onclick="selectTimeframe('6h')">6H</button>
+            <button type="button" class="btn-tf" data-tf="12h" onclick="selectTimeframe('12h')">12H</button>
+            <button type="button" class="btn-tf active" data-tf="1d" onclick="selectTimeframe('1d')">1D</button>
+            <button type="button" class="btn-tf" data-tf="3d" onclick="selectTimeframe('3d')">3D</button>
+            <button type="button" class="btn-tf" data-tf="1w" onclick="selectTimeframe('1w')">1W</button>
+            <button type="button" class="btn-tf" data-tf="1m" onclick="selectTimeframe('1m')">1M</button>
+            <button type="button" class="btn-tf" data-tf="6m" onclick="selectTimeframe('6m')">6M</button>
+            <button type="button" class="btn-tf" data-tf="1y" onclick="selectTimeframe('1y')">1Y</button>
+            <button type="button" class="btn-tf" data-tf="3y" onclick="selectTimeframe('3y')">3Y</button>
+            <button type="button" class="btn-tf" data-tf="5y" onclick="selectTimeframe('5y')">5Y</button>
+            <button type="button" class="btn-tf" data-tf="max" onclick="selectTimeframe('max')">ALL</button>
+          </div>
+
+          <!-- Timezone & Currency Flip Controls -->
+          <div class="display-toggles-group">
+            <button type="button" class="btn-toggle-switch" id="btn-toggle-tz" onclick="toggleTimezoneMode()" title="Toggle between machine local time and exchange market time">
+              <span class="toggle-icon">🕒</span>
+              <span class="toggle-label">Time:</span>
+              <span id="tz-mode-badge" class="toggle-badge active-local">LOCAL (IST)</span>
+            </button>
+            <button type="button" class="btn-toggle-switch" id="btn-toggle-currency" onclick="toggleCurrencyMode()" title="Click to toggle Native/Local currency. Right-click to cycle target currency (INR, USD, EUR, GBP, BRL, CNY)">
+              <span class="toggle-icon">💱</span>
+              <span class="toggle-label">Currency:</span>
+              <span id="currency-mode-badge" class="toggle-badge">NATIVE</span>
+            </button>
+          </div>
         </div>
 
-        <!-- Timezone & Currency Flip Controls -->
-        <div class="display-toggles-group">
-          <button type="button" class="btn-toggle-switch" id="btn-toggle-tz" onclick="toggleTimezoneMode()" title="Toggle between machine local time and exchange market time">
-            <span class="toggle-icon">🕒</span>
-            <span class="toggle-label">Time:</span>
-            <span id="tz-mode-badge" class="toggle-badge active-local">LOCAL (IST)</span>
-          </button>
-          <button type="button" class="btn-toggle-switch" id="btn-toggle-currency" onclick="toggleCurrencyMode()" title="Click to toggle Native/Local currency. Right-click to cycle target currency (INR, USD, EUR, GBP, BRL, CNY)">
-            <span class="toggle-icon">💱</span>
-            <span class="toggle-label">Currency:</span>
-            <span id="currency-mode-badge" class="toggle-badge">NATIVE</span>
-          </button>
-        </div>
-
-        <div class="chart-metrics-hud" id="chart-metrics-hud">
-          <div class="hud-stat-pill">
-            <span class="hud-stat-lbl">TF:</span>
-            <strong id="hud-stat-tf" class="mono-num">1D</strong>
-          </div>
-          <div class="hud-stat-pill">
-            <span class="hud-stat-lbl">POINT:</span>
-            <strong id="hud-stat-point" class="mono-num">--</strong>
-          </div>
-          <div class="hud-stat-pill">
-            <span class="hud-stat-lbl">TIME:</span>
-            <strong id="hud-stat-time" class="mono-num">--</strong>
-          </div>
-          <div class="hud-stat-pill">
-            <span class="hud-stat-lbl">HIGH:</span>
-            <strong id="hud-stat-high" class="mono-num">--</strong>
-          </div>
-          <div class="hud-stat-pill">
-            <span class="hud-stat-lbl">LOW:</span>
-            <strong id="hud-stat-low" class="mono-num">--</strong>
-          </div>
-          <div class="hud-stat-pill">
-            <span class="hud-stat-lbl">PERIOD CHG:</span>
-            <strong id="hud-stat-chg" class="mono-num">0.00%</strong>
+        <div class="chart-toolbar-row">
+          <div class="chart-metrics-hud" id="chart-metrics-hud">
+            <div class="hud-stat-pill">
+              <span class="hud-stat-lbl">TF:</span>
+              <strong id="hud-stat-tf" class="mono-num">1D</strong>
+            </div>
+            <div class="hud-stat-pill">
+              <span class="hud-stat-lbl">POINT:</span>
+              <strong id="hud-stat-point" class="mono-num">--</strong>
+            </div>
+            <div class="hud-stat-pill">
+              <span class="hud-stat-lbl">TIME:</span>
+              <strong id="hud-stat-time" class="mono-num">--</strong>
+            </div>
+            <div class="hud-stat-pill">
+              <span class="hud-stat-lbl">HIGH:</span>
+              <strong id="hud-stat-high" class="mono-num">--</strong>
+            </div>
+            <div class="hud-stat-pill">
+              <span class="hud-stat-lbl">LOW:</span>
+              <strong id="hud-stat-low" class="mono-num">--</strong>
+            </div>
+            <div class="hud-stat-pill">
+              <span class="hud-stat-lbl">PERIOD CHG:</span>
+              <strong id="hud-stat-chg" class="mono-num">0.00%</strong>
+            </div>
           </div>
         </div>
       </div>
@@ -6915,7 +6997,34 @@
       }
     }
 
+    function toggleNavMenu(force) {
+      const dropdown = document.getElementById('navMenuDropdown');
+      const btn = document.getElementById('navMenuBtn');
+      if (!dropdown || !btn) return;
+      const shouldOpen = typeof force === 'boolean' ? force : !dropdown.classList.contains('open');
+      dropdown.classList.toggle('open', shouldOpen);
+      btn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    }
+
+    function closeNavMenu() {
+      toggleNavMenu(false);
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('navMenuWrap');
+      if (wrap && !wrap.contains(e.target)) {
+        closeNavMenu();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeNavMenu();
+      }
+    });
+
     function openStorageModal() {
+      closeNavMenu();
       setStorageFeedback('', '');
       loadStorageStatus();
       const modal = document.getElementById('storageModal');

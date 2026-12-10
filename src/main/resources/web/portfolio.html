@@ -1525,27 +1525,84 @@
       }
     }
 
-    /* Storage Status Pill & Database Settings Modal */
-    .storage-status-pill {
+    /* Header Burger Menu & Storage Settings Modal */
+    .nav-menu-wrap {
+      position: relative;
       display: inline-flex;
       align-items: center;
-      gap: 0.42rem;
-      padding: 0.36rem 0.72rem;
-      border-radius: 9999px;
+    }
+
+    .nav-burger-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
       background: rgba(15, 23, 42, 0.9);
       border: 1px solid var(--border-medium);
       color: var(--text-main);
-      font-size: 0.72rem;
-      font-weight: 600;
-      letter-spacing: 0.02em;
       cursor: pointer;
       transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .nav-burger-btn:hover,
+    .nav-burger-btn[aria-expanded="true"] {
+      border-color: var(--accent-blue);
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    .nav-menu-dropdown {
+      position: absolute;
+      top: calc(100% + 0.5rem);
+      right: 0;
+      min-width: 220px;
+      padding: 0.4rem;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.98);
+      border: 1px solid var(--border-medium);
+      box-shadow: 0 14px 32px rgba(2, 6, 23, 0.65);
+      z-index: 1200;
+      display: none;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .nav-menu-dropdown.open {
+      display: flex;
+    }
+
+    .nav-menu-section-lbl {
+      padding: 0.25rem 0.55rem 0.15rem;
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .storage-status-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 0.5rem 0.65rem;
+      border-radius: 7px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s, background-color 0.15s;
       white-space: nowrap;
     }
 
     .storage-status-pill:hover {
-      border-color: var(--accent-blue);
-      background: rgba(30, 41, 59, 0.95);
+      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(30, 41, 59, 0.9);
     }
 
     .storage-status-dot {
@@ -1797,11 +1854,6 @@
     </div>
 
     <div class="header-actions">
-      <button type="button" id="storageStatusBtn" class="storage-status-pill" onclick="openStorageModal()" title="Database Storage Settings &amp; Migration">
-        <span class="storage-status-dot"></span>
-        <span id="storageStatusLabel">DB: Local Encrypted</span>
-      </button>
-
       <a id="btn-back-desk" href="./" class="btn-back-desk">
         <span>&larr; Back to Trading Desk</span>
       </a>
@@ -1815,6 +1867,23 @@
       <div id="connection-status" class="status-badge disconnected">
         <span class="status-dot"></span>
         <span id="connection-status-text">CONNECTING...</span>
+      </div>
+
+      <div class="nav-menu-wrap" id="navMenuWrap">
+        <button type="button" id="navMenuBtn" class="nav-burger-btn" aria-label="Open menu" aria-expanded="false" onclick="toggleNavMenu()" title="Menu">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div class="nav-menu-dropdown" id="navMenuDropdown" role="menu">
+          <div class="nav-menu-section-lbl">Storage &amp; Backend</div>
+          <button type="button" id="storageStatusBtn" class="storage-status-pill" role="menuitem" onclick="openStorageModal()" title="Database Storage Settings &amp; Migration">
+            <span class="storage-status-dot"></span>
+            <span id="storageStatusLabel">DB: Local Encrypted</span>
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -4177,7 +4246,34 @@
       }
     }
 
+    function toggleNavMenu(force) {
+      const dropdown = document.getElementById('navMenuDropdown');
+      const btn = document.getElementById('navMenuBtn');
+      if (!dropdown || !btn) return;
+      const shouldOpen = typeof force === 'boolean' ? force : !dropdown.classList.contains('open');
+      dropdown.classList.toggle('open', shouldOpen);
+      btn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    }
+
+    function closeNavMenu() {
+      toggleNavMenu(false);
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('navMenuWrap');
+      if (wrap && !wrap.contains(e.target)) {
+        closeNavMenu();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeNavMenu();
+      }
+    });
+
     function openStorageModal() {
+      closeNavMenu();
       setStorageFeedback('', '');
       loadStorageStatus();
       const modal = document.getElementById('storageModal');
