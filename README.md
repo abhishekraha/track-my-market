@@ -19,6 +19,22 @@
 Visit the interactive showcase hosted on GitHub Pages:  
 👉 **[https://abhishekraha.github.io/track-my-market/](https://abhishekraha.github.io/track-my-market/)**
 
+### 📸 Real Interface Screenshots
+
+Captured from the running Java engine (not browser mockups):
+
+<p align="center">
+  <a href="docs/assets/trading-desk.png"><img src="docs/assets/trading-desk.png" alt="Track My Market trading desk with live watchlist and chart" width="100%"></a>
+</p>
+
+| Portfolio &amp; Tax Desk | Country-Aware Tax Estimator |
+| :---: | :---: |
+| [![Portfolio desk](docs/assets/portfolio-desk.png)](docs/assets/portfolio-desk.png) | [![Tax estimator for Russia](docs/assets/tax-estimator.png)](docs/assets/tax-estimator.png) |
+
+<p align="center">
+  <a href="docs/assets/storage-migration.png"><img src="docs/assets/storage-migration.png" alt="Database settings and migration dialog" width="100%"></a>
+</p>
+
 ---
 
 ## 🏛️ System Architecture
@@ -74,7 +90,7 @@ flowchart LR
 - **🔔 Rule-Based Alerting & Telegram Dispatch**: Edge-triggered `ABOVE`/`BELOW` alerts with one-shot and auto-rearming recurring modes, configurable cooldowns, persisted history, chart-click prefill, and optional Telegram notifications.
 - **💼 Portfolio P&L Tracker**: Multi-lot holdings with live unrealized and day's P&L, FX-aware aggregation, durable encrypted local or PostgreSQL persistence, and auto-subscription of held symbols.
 - **🔐 Encrypted Local Storage & PostgreSQL Migration**: Zero-dependency AES-256-GCM envelope encryption (`data/market-store.enc`, `data/postgres-creds.enc`) backed by an auto-generated machine key (`data/.master.key`) or passphrase (`MARKET_STORAGE_KEY`), plus live `MERGE`/`REPLACE` migration to PostgreSQL (`HikariCP`) via the **Database Settings & Migration** UI modal or `/api/storage/*`.
-- **🧾 Modular Capital-Gains Tax Visualizer**: Simulated "Visualize Sell" with FIFO lot allocation, short-term/long-term splits, net payout after tax, per-lot LTCG eligibility dates, and a "wait until long-term" savings projection. Country rules are pluggable modules for **India, US, Dubai/UAE, and Russia**, including domestic vs foreign-asset treatment.
+- **🧾 Modular Capital-Gains Tax Visualizer**: Simulated "Visualize Sell" with FIFO lot allocation, country-specific tax types (only what that domicile actually levies), net payout plus **net profit after tax**, per-lot eligibility dates, and a "wait for the holding-period relief" savings projection. Country rules are pluggable modules for **India, US, Dubai/UAE, and Russia**, including domestic vs foreign-asset treatment.
 - **🔓 Unrestricted Public Ingestion**: Real-time tick generation and market tracking with zero proprietary broker authentication or Demat account dependencies.
 
 ---
@@ -83,10 +99,12 @@ flowchart LR
 
 The header **Portfolio** pill opens a dedicated desk at `/portfolio`:
 
+- Full-width **Open Holdings** desk; **Add / Edit Holding Lot** and **Visualize Sell** open in centred dialogs instead of squeezing the page into columns.
 - Add, edit, and delete holding lots (symbol, buy date, buy price, quantity, notes).
 - Live unrealized P&L, day's P&L, and portfolio summary with FX conversion.
-- **Visualize Sell** simulates a sale without mutating holdings: FIFO allocation, short-term vs long-term split, tax, **net payout after tax**, and holding-period timelines.
-- **If held until long-term** shows the eligibility date, days remaining, projected tax, savings, and payout.
+- **Visualize Sell** simulates a sale without mutating holdings: FIFO allocation, per-bucket tax, **net payout after tax**, and **net profit after tax** (also shown per bucket and in the summary bar).
+- **Country-aware output**: the estimator renders only the tax types the selected domicile has. India shows STCG/LTCG, the US shows short-term ordinary vs long-term preferential, Russia shows NDFL plus the 3-year holding exemption (never "LTCG"), and Dubai/UAE renders a single 0% line. Flat-rate regimes hide the holding-period projection.
+- **If held for the relief** shows the eligibility date, days remaining, projected tax, savings, payout, and projected net profit.
 - Tax domiciles: **India (IN)**, **United States (US)**, **Dubai/UAE (AE)**, **Russia (RU)** — with automatic domestic vs foreign-asset rules (e.g. US stocks held by an Indian resident use the 24-month foreign-asset threshold).
 
 > Tax figures are simplified estimates for planning, not tax advice. State taxes, surcharges, DTAA credits, indexation, and FX-adjusted cost basis are not modelled.
@@ -179,7 +197,7 @@ Run a zero-overhead console terminal that streams raw Aeron IPC frames and nanos
 | `/api/portfolio/lots/update` | `POST` | Update a holding lot. |
 | `/api/portfolio/lots/delete` | `POST` / `DELETE` | Delete a holding lot. |
 | `/api/portfolio/tax/countries` | `GET` | Supported tax domiciles and rule metadata. |
-| `/api/portfolio/tax/estimate` | `POST` | Simulate a sell and estimate capital-gains tax, net payout, and LTCG wait projection. |
+| `/api/portfolio/tax/estimate` | `POST` | Simulate a sell and estimate capital-gains tax with country-specific tax types, net payout, net profit, and holding-period projection. |
 | `/api/storage/status` | `GET` | Active storage mode (`LOCAL_ENCRYPTED` / `POSTGRES`), counts, masked PostgreSQL config, last migration timestamp. |
 | `/api/storage/postgres/test` | `POST` | Test PostgreSQL connectivity using request credentials or saved/env credentials. |
 | `/api/storage/postgres/config` | `POST` | Validate and save encrypted PostgreSQL credentials (`data/postgres-creds.enc`), returning masked config. |
@@ -227,6 +245,7 @@ track-my-market/
 │   ├── AGENTS.md                  # Pointer to the root AGENTS.md
 │   ├── ROADMAP.md                 # Engineering milestones
 │   ├── index.html                 # Interactive landing page & trading desk preview
+│   ├── assets/                    # Real application screenshots used by README & showcase
 │   └── .nojekyll                  # GitHub Pages static bypass
 ├── nginx/
 │   └── nginx.conf                 # Ingress proxy config (gzip, unbuffered SSE)

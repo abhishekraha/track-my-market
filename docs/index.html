@@ -2654,6 +2654,121 @@
       transform: translateY(-1px);
     }
 
+    /* =========================================================
+       REAL INTERFACE SCREENSHOT GALLERY
+       ========================================================= */
+    .screenshot-showcase {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.1rem;
+    }
+
+    .screenshot-card {
+      background: linear-gradient(160deg, rgba(19, 29, 49, 0.92), rgba(11, 15, 25, 0.96));
+      border: 1px solid var(--border-medium);
+      border-radius: 0.8rem;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .screenshot-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow: 0 14px 34px rgba(2, 6, 23, 0.55), 0 0 22px var(--accent-cyan-glow);
+    }
+
+    .screenshot-card.wide {
+      grid-column: 1 / -1;
+    }
+
+    .screenshot-media {
+      position: relative;
+      height: 400px;
+      background: var(--bg-darkest);
+      overflow: hidden;
+    }
+
+    .screenshot-card.wide .screenshot-media {
+      height: 500px;
+    }
+
+    .screenshot-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+
+    .screenshot-media a {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: zoom-in;
+    }
+
+    .screenshot-media.contain img {
+      object-fit: contain;
+    }
+
+    .screenshot-card:hover .screenshot-media img {
+      transform: scale(1.015);
+    }
+
+    .screenshot-caption {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem 0.95rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .screenshot-caption-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .screenshot-caption-text {
+      margin-top: 0.2rem;
+      font-size: 0.73rem;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .screenshot-tag {
+      flex: 0 0 auto;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 9999px;
+      padding: 0.18rem 0.5rem;
+    }
+
+    .screenshot-caveat {
+      margin-top: 0.9rem;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      text-align: center;
+    }
+
+    @media (max-width: 980px) {
+      .screenshot-showcase {
+        grid-template-columns: 1fr;
+      }
+      .screenshot-media,
+      .screenshot-card.wide .screenshot-media {
+        height: 300px;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -2698,6 +2813,7 @@
 
       <ul class="nav-links">
         <li><a href="#preview">Live Trading Desk</a></li>
+        <li><a href="#screenshots">Real Screenshots</a></li>
         <li><a href="#terminal">Console Terminal</a></li>
         <li><a href="#architecture">Architecture</a></li>
         <li><a href="#benchmarks">Benchmarks</a></li>
@@ -2737,7 +2853,7 @@
     </h1>
 
     <p class="hero-subtitle">
-      A modular financial market data streaming engine built using Real Logic Aeron IPC, Zero-Allocation Simple Binary Encoding (SBE v1), and Java 25 Virtual Threads. Designed with an open, decoupled architecture so you can easily plug in custom feeds or lower-latency transport implementations. Includes rule-based Telegram alerts, portfolio P&amp;L tracking, and a country-aware capital-gains tax visualizer.
+      A modular financial market data streaming engine built using Real Logic Aeron IPC, Zero-Allocation Simple Binary Encoding (SBE v1), and Java 25 Virtual Threads. Designed with an open, decoupled architecture so you can easily plug in custom feeds or lower-latency transport implementations. Includes rule-based Telegram alerts, portfolio P&amp;L tracking with encrypted local or PostgreSQL persistence, and a country-aware capital-gains tax visualizer.
     </p>
 
     <div class="hero-cta-group">
@@ -3051,6 +3167,75 @@
   </section>
 
   <!-- =========================================================
+       REAL INTERFACE SCREENSHOTS (CAPTURED FROM THE RUNNING APP)
+       ========================================================= -->
+  <section id="screenshots" class="content-section">
+    <div class="section-header">
+      <span class="section-tag">Real Captures</span>
+      <h2 class="section-title">The Actual Interface, Not a Mockup</h2>
+      <p class="section-subtitle">
+        Screenshots captured from the running Java engine: the live trading desk, the portfolio &amp; tax desk, country-specific tax estimation, and encrypted local / PostgreSQL storage migration.
+      </p>
+    </div>
+
+    <div class="screenshot-showcase">
+      <article class="screenshot-card wide">
+        <div class="screenshot-media">
+          <a href="assets/trading-desk.png" target="_blank" rel="noopener"><img src="assets/trading-desk.png" alt="Track My Market trading desk with live watchlist and chart" loading="lazy"></a>
+        </div>
+        <div class="screenshot-caption">
+          <div>
+            <div class="screenshot-caption-title">Trading Desk</div>
+            <div class="screenshot-caption-text">Live watchlist, TradingView Lightweight Charts, FX &amp; timezone toggles, and the Aeron telemetry HUD.</div>
+          </div>
+          <span class="screenshot-tag">/</span>
+        </div>
+      </article>
+
+      <article class="screenshot-card">
+        <div class="screenshot-media">
+          <a href="assets/portfolio-desk.png" target="_blank" rel="noopener"><img src="assets/portfolio-desk.png" alt="Portfolio desk with open holdings and live P&amp;L" loading="lazy"></a>
+        </div>
+        <div class="screenshot-caption">
+          <div>
+            <div class="screenshot-caption-title">Portfolio &amp; Tax Desk</div>
+            <div class="screenshot-caption-text">Full-width Open Holdings with live unrealized/day P&amp;L, FX-aware summary, and centred Add/Edit and Visualize Sell dialogs.</div>
+          </div>
+          <span class="screenshot-tag">/portfolio</span>
+        </div>
+      </article>
+
+      <article class="screenshot-card">
+        <div class="screenshot-media contain">
+          <a href="assets/tax-estimator.png" target="_blank" rel="noopener"><img src="assets/tax-estimator.png" alt="Country-specific tax estimator for Russia showing NDFL and the 3-year holding exemption" loading="lazy"></a>
+        </div>
+        <div class="screenshot-caption">
+          <div>
+            <div class="screenshot-caption-title">Country-Aware Tax Estimator</div>
+            <div class="screenshot-caption-text">Russia renders NDFL plus the 3-year holding exemption &mdash; not Indian STCG/LTCG labels &mdash; with net payout and net profit.</div>
+          </div>
+          <span class="screenshot-tag">RU</span>
+        </div>
+      </article>
+
+      <article class="screenshot-card wide">
+        <div class="screenshot-media">
+          <a href="assets/storage-migration.png" target="_blank" rel="noopener"><img src="assets/storage-migration.png" alt="Database settings and migration dialog" loading="lazy"></a>
+        </div>
+        <div class="screenshot-caption">
+          <div>
+            <div class="screenshot-caption-title">Encrypted Local Storage &amp; PostgreSQL Migration</div>
+            <div class="screenshot-caption-text">The Database Settings &amp; Migration dialog: test PostgreSQL, save encrypted credentials, and run a MERGE or REPLACE migration with a live backend swap.</div>
+          </div>
+          <span class="screenshot-tag">/api/storage</span>
+        </div>
+      </article>
+    </div>
+
+    <p class="screenshot-caveat">Captured from the local Java 25 engine with live watchlist data and sample holding lots. No browser mockups.</p>
+  </section>
+
+  <!-- =========================================================
        AUTHENTIC HEADLESS CONSOLE TERMINAL OUTPUT
        ========================================================= -->
   <section id="terminal" class="content-section">
@@ -3079,7 +3264,7 @@
   • Symbols:  [RELIANCE.NS, TCS.NS, INFY.NS, HDFCBANK.NS, AAPL]
   • Interval: 3000 ms
   • Bus:      <span class="hl-cyan">Aeron Archiving Media Driver (IPC / SBE)</span>
-  • Web UI:   <span class="hl-green">ENABLED (Port: 8080, Reverse Proxy: 8081)</span>
+  • Web UI:   <span class="hl-green">ENABLED (Port: 8080, Reverse Proxy: 8082)</span>
 ======================================================================
 
 [2026-11-05 18:24:21.000 UTC] TICK: <span class="hl-white">TCS.NS</span>       | Price: <span class="hl-green">₹  4,124.00</span> | ISIN: INE467B01029 | Fetch:   88.5 ms | Bus Latency:   <span class="hl-cyan">0.82 µs</span> | Provider: YAHOO
@@ -3235,7 +3420,7 @@
         <span class="code-comment"># 2. Launch containerized Aeron engine & Nginx reverse proxy</span><br>
         <span class="code-cmd">docker compose up -d</span><br><br>
         <span class="code-comment"># 3. Access the trading desk in your browser:</span><br>
-        <span class="code-comment"># http://localhost:8081/ (Nginx reverse proxy with gzip on port 8081)</span><br>
+        <span class="code-comment"># http://localhost:8082/ (Nginx reverse proxy with gzip on port 8082)</span><br>
         <span class="code-comment"># http://localhost:8080/ (Raw Java Virtual Thread engine on port 8080)</span>
       </div>
 

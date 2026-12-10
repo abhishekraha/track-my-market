@@ -123,9 +123,9 @@ flowchart LR
 - [x] **Holding lots**: create, update, delete; multiple lots per symbol; notes and buy dates.
 - [x] **Live P&L**: unrealized and day's P&L, FX-aware portfolio summary, auto-subscription of held symbols.
 - [x] **Persistence**: pluggable `MarketStorageBackend` (`LOCAL_ENCRYPTED` in `data/market-store.enc` with legacy `data/portfolio.json` auto-import, or `POSTGRES`), async virtual-thread writes.
-- [x] **Dedicated desk**: `/portfolio` page; header P&L pill on the trading desk.
-- [x] **Visualize Sell (simulation only)**: FIFO allocation, short-term vs long-term split, tax and net payout, per-lot LTCG eligibility dates, and a "wait until long-term" projection.
-- [x] **Modular tax engine**: `TaxCalculator` plugins plus shared `TaxCalculationSupport`; domiciles for India (domestic + 24-month foreign assets), US, Dubai/UAE, and Russia (36-month rule), with cess/exemption toggles.
+- [x] **Dedicated desk**: `/portfolio` page; full-width holdings with centred Add/Edit and Visualize Sell dialogs; header P&L pill on the trading desk.
+- [x] **Visualize Sell (simulation only)**: FIFO allocation, tax and net payout, net profit after tax, per-lot eligibility dates, and a holding-period projection that only appears when the domicile has a relief to wait for.
+- [x] **Modular tax engine**: `TaxCalculator` plugins plus shared `TaxCalculationSupport`; domiciles for India (domestic + 24-month foreign assets), US, Dubai/UAE, and Russia (36-month rule), with cess/exemption toggles. Presentation metadata drives country-specific labels and buckets (Russia = NDFL + 3-year holding exemption, UAE = one 0% line, flat-rate regimes = single bucket).
 - [x] **REST API**: `/api/portfolio`, `/lots/*`, `/tax/countries`, `/tax/estimate`.
 - [ ] **Future**: DTAA/foreign-tax-credit modelling, indexation, FX-adjusted cost basis, additional domiciles (e.g. UK, Canada), and export/reporting.
 
