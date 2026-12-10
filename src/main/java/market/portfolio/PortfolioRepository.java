@@ -1,6 +1,7 @@
 package market.portfolio;
 
 import market.provider.MarketDataProvider;
+import market.storage.MarketStorageBackend;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +17,7 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.function.UnaryOperator;
@@ -29,6 +31,7 @@ public class PortfolioRepository implements AutoCloseable {
     public static final Path DEFAULT_STORAGE_PATH = Path.of("data", "portfolio.json");
 
     private final Path storagePath;
+    private volatile MarketStorageBackend backend;
     private final ConcurrentHashMap<String, HoldingLot> lots = new ConcurrentHashMap<>();
     private final MarketDataProvider provider;
     private final ExecutorService persistenceExecutor;
@@ -47,14 +50,28 @@ public class PortfolioRepository implements AutoCloseable {
 
     public PortfolioRepository(Path storagePath, MarketDataProvider provider) {
         this.storagePath = Objects.requireNonNull(storagePath, "storagePath must not be null");
+        this.backend = null;
         this.provider = provider;
-        this.persistenceExecutor = Executors.newSingleThreadExecutor(r -> {
+        this.persistenceExecutor = createPersistenceExecutor();
+
+        loadFromFile();
+    }
+
+    public PortfolioRepository(MarketStorageBackend backend, MarketDataProvider provider) {
+        this.storagePath = null;
+        this.backend = Objects.requireNonNull(backend, "backend must not be null");
+        this.provider = provider;
+        this.persistenceExecutor = createPersistenceExecutor();
+
+        loadFromBackend();
+    }
+
+    private static ExecutorService createPersistenceExecutor() {
+        return Executors.newSingleThreadExecutor(r -> {
             Thread t = Thread.ofVirtual().unstarted(r);
             t.setName("PortfolioRepo-Persistence");
             return t;
         });
-
-        loadFromFile();
     }
 
     /**
@@ -66,7 +83,12 @@ public class PortfolioRepository implements AutoCloseable {
         lots.put(lot.id(), lot);
         stateVersion++;
         ensureSubscribed(lot.symbol());
-        persistAsync();
+        MarketStorageBackend activeBackend = this.backend;
+        if (activeBackend != null) {
+            submitBackendTask(() -> activeBackend.upsertLot(lot));
+        } else {
+            persistAsync();
+        }
     }
 
     /**
@@ -111,7 +133,12 @@ public class PortfolioRepository implements AutoCloseable {
         lots.put(id, updated);
         stateVersion++;
         ensureSubscribed(updated.symbol());
-        persistAsync();
+        MarketStorageBackend activeBackend = this.backend;
+        if (activeBackend != null) {
+            submitBackendTask(() -> activeBackend.upsertLot(updated));
+        } else {
+            persistAsync();
+        }
         return updated;
     }
 
@@ -127,7 +154,12 @@ public class PortfolioRepository implements AutoCloseable {
         boolean removed = lots.remove(id) != null;
         if (removed) {
             stateVersion++;
-            persistAsync();
+            MarketStorageBackend activeBackend = this.backend;
+            if (activeBackend != null) {
+                submitBackendTask(() -> activeBackend.deleteLot(id));
+            } else {
+                persistAsync();
+            }
         }
         return removed;
     }
@@ -142,9 +174,23 @@ public class PortfolioRepository implements AutoCloseable {
     }
 
     /**
+     * Switches the active {@link MarketStorageBackend} after flushing pending writes.
+     */
+    public void swapBackend(MarketStorageBackend newBackend) {
+        Objects.requireNonNull(newBackend, "newBackend must not be null");
+        flushPendingBackendTasks();
+        synchronized (this) {
+            this.backend = newBackend;
+        }
+    }
+
+    /**
      * Schedules asynchronous persistence on the virtual-thread executor.
      */
     public void persistAsync() {
+        if (backend != null) {
+            return;
+        }
         if (!closing && !persistenceExecutor.isShutdown()) {
             try {
                 persistenceExecutor.submit(this::persistNow);
@@ -156,9 +202,16 @@ public class PortfolioRepository implements AutoCloseable {
 
     /**
      * Snapshots portfolio state under repository lock and writes atomically to disk under fileWriteLock
-     * so disk I/O does not block in-memory lot operations.
+     * so disk I/O does not block in-memory lot operations, or flushes pending backend writes.
      */
     public void persistNow() {
+        if (backend != null) {
+            flushPendingBackendTasks();
+            return;
+        }
+        if (storagePath == null) {
+            return;
+        }
         final long version;
         final String json;
         synchronized (this) {
@@ -208,6 +261,12 @@ public class PortfolioRepository implements AutoCloseable {
      * Loads portfolio state from storagePath if it exists, subscribing any held symbols.
      */
     public synchronized void loadFromFile() {
+        if (storagePath == null) {
+            if (backend != null) {
+                loadFromBackend();
+            }
+            return;
+        }
         if (!Files.exists(storagePath)) {
             return;
         }
@@ -224,6 +283,58 @@ public class PortfolioRepository implements AutoCloseable {
             stateVersion++;
         } catch (Exception e) {
             System.err.println("[PortfolioRepository] Failed to load portfolio from " + storagePath + ": " + e.getMessage());
+        }
+    }
+
+    private synchronized void loadFromBackend() {
+        MarketStorageBackend activeBackend = this.backend;
+        if (activeBackend == null) {
+            return;
+        }
+        try {
+            List<HoldingLot> loadedLots = activeBackend.loadLots();
+            lots.clear();
+            if (loadedLots != null) {
+                for (HoldingLot lot : loadedLots) {
+                    lots.put(lot.id(), lot);
+                    ensureSubscribed(lot.symbol());
+                }
+            }
+            stateVersion++;
+        } catch (Exception e) {
+            System.err.println("[PortfolioRepository] Failed to load portfolio from backend: " + e.getMessage());
+        }
+    }
+
+    private void submitBackendTask(Runnable task) {
+        if (!closing && !persistenceExecutor.isShutdown()) {
+            try {
+                persistenceExecutor.submit(() -> {
+                    try {
+                        task.run();
+                    } catch (Exception e) {
+                        System.err.println("[PortfolioRepository] Failed to persist portfolio change to backend: " + e.getMessage());
+                    }
+                });
+            } catch (RejectedExecutionException ignored) {
+                // Shutdown raced with async persistence submission; flushAndClose() awaits pending tasks.
+            }
+        }
+    }
+
+    private void flushPendingBackendTasks() {
+        if (persistenceExecutor.isShutdown()) {
+            return;
+        }
+        try {
+            Future<?> barrier = persistenceExecutor.submit(() -> {});
+            barrier.get(5, TimeUnit.SECONDS);
+        } catch (RejectedExecutionException ignored) {
+            // Shutdown raced with flush.
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            System.err.println("[PortfolioRepository] Failed waiting for backend persistence flush: " + e.getMessage());
         }
     }
 
