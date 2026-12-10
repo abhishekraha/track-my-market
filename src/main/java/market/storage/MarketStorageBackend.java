@@ -12,6 +12,14 @@ public interface MarketStorageBackend extends AutoCloseable {
 
     StorageMode mode();
 
+    /**
+     * Returns true if this backend already has persisted state (even if the watchlist is empty),
+     * so startup does not re-seed default symbols after a user intentionally cleared their watchlist.
+     */
+    default boolean isWatchlistInitialized() {
+        return false;
+    }
+
     List<String> loadWatchlist();
 
     void addWatchlistSymbol(String symbol);

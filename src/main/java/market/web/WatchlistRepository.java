@@ -38,7 +38,7 @@ public class WatchlistRepository {
             }
         }
 
-        if (symbols.isEmpty() && defaultSymbols != null && !defaultSymbols.isEmpty()) {
+        if (symbols.isEmpty() && !backend.isWatchlistInitialized() && defaultSymbols != null && !defaultSymbols.isEmpty()) {
             for (String s : defaultSymbols) {
                 if (s != null && !s.isBlank()) {
                     symbols.add(normalizeSymbol(s));

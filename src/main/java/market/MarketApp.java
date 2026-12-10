@@ -44,7 +44,7 @@ public class MarketApp {
                 System.getenv().getOrDefault("MARKET_UI_ENABLED", "false")));
 
         String symbolsProperty = System.getProperty("market.symbols",
-            System.getenv().getOrDefault("MARKET_SYMBOLS", "RELIANCE.NS,TCS.NS,INFY.NS,HDFCBANK.NS"));
+            System.getenv().getOrDefault("MARKET_SYMBOLS", ""));
         List<String> symbols = Arrays.stream(symbolsProperty.split(","))
             .map(String::trim)
             .filter(s -> !s.isEmpty())

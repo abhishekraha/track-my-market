@@ -33,6 +33,7 @@ public final class PostgresStorageBackend implements MarketStorageBackend {
     private final DataSource dataSource;
     private final String schema;
     private final boolean ownsDataSource;
+    private volatile boolean watchlistInitialized;
 
     private final String selectWatchlistSql;
     private final String insertWatchlistIfAbsentSql;
@@ -123,6 +124,11 @@ public final class PostgresStorageBackend implements MarketStorageBackend {
     @Override
     public StorageMode mode() {
         return StorageMode.POSTGRES;
+    }
+
+    @Override
+    public boolean isWatchlistInitialized() {
+        return watchlistInitialized;
     }
 
     @Override
@@ -312,6 +318,7 @@ public final class PostgresStorageBackend implements MarketStorageBackend {
     private void initSchema() {
         try (Connection conn = dataSource.getConnection();
              Statement stmt = conn.createStatement()) {
+            this.watchlistInitialized = tableExists(conn, schema, "watchlist_symbols");
             if (!PostgresCredentials.DEFAULT_SCHEMA.equalsIgnoreCase(schema)) {
                 stmt.execute("CREATE SCHEMA IF NOT EXISTS " + schema);
             }
@@ -339,6 +346,26 @@ public final class PostgresStorageBackend implements MarketStorageBackend {
             );
         } catch (SQLException e) {
             throw new IllegalStateException("Failed to initialize PostgreSQL schema " + schema, e);
+        }
+    }
+
+    private static boolean tableExists(Connection conn, String schema, String tableName) {
+        try (ResultSet rs = conn.getMetaData().getTables(null, schema, tableName, new String[]{"TABLE"})) {
+            if (rs.next()) {
+                return true;
+            }
+        } catch (SQLException ignored) {
+            return false;
+        }
+        try (ResultSet rs = conn.getMetaData().getTables(
+            null,
+            schema.toUpperCase(Locale.ROOT),
+            tableName.toUpperCase(Locale.ROOT),
+            new String[]{"TABLE"}
+        )) {
+            return rs.next();
+        } catch (SQLException ignored) {
+            return false;
         }
     }
 

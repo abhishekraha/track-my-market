@@ -4026,6 +4026,7 @@
       chartSummary: null,
       quotes: new Map(),           // symbol -> { price, prevPrice, initialPrice, isin, sedol, ric, quoteTime, fetchDurationMs, busLatencyUs, provider }
       subscribedSymbols: new Set(),
+      symbolsLoaded: false,
       symbolStatuses: new Map(),   // symbol -> { status: 'OK'|'ERROR', message: string, isTradable: boolean, marketState: string, companyName: string }
       previousCloses: new Map(),   // symbol -> previous close price
       companyNames: new Map(),
@@ -5164,9 +5165,13 @@
       };
 
       state.quotes.set(symbol, quote);
-      state.subscribedSymbols.add(symbol);
-
       pushTickToChart(symbol, quote.price, quote.quoteTime);
+
+      if (state.symbolsLoaded && !state.subscribedSymbols.has(symbol)) {
+        return;
+      }
+
+      state.subscribedSymbols.add(symbol);
       renderRow(quote, oldPrice);
 
       if (state.activeSymbol === symbol) {
@@ -5451,7 +5456,17 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const symbols = await res.json();
         if (Array.isArray(symbols)) {
-          symbols.forEach(s => state.subscribedSymbols.add(s));
+          const allowed = new Set(symbols);
+          state.subscribedSymbols = allowed;
+          state.symbolsLoaded = true;
+          document.querySelectorAll('#watchlist-tbody tr[data-symbol]').forEach(tr => {
+            if (!allowed.has(tr.dataset.symbol)) {
+              tr.remove();
+            }
+          });
+          if (state.activeSymbol && !allowed.has(state.activeSymbol)) {
+            state.activeSymbol = null;
+          }
           updateWatchlistBadges();
           if (!state.activeSymbol && symbols.length > 0) {
             const preferred = symbols.includes('RELIANCE.NS') ? 'RELIANCE.NS' : symbols[0];
@@ -5516,6 +5531,7 @@
           throw new Error(errText || `Failed to remove symbol (${res.status})`);
         }
 
+        state.quotes.delete(symbol);
         removeRowFromDom(symbol);
         showToast(`Unsubscribed from ${symbol}`, 'info');
       } catch (err) {

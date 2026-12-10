@@ -33,6 +33,7 @@ public final class EncryptedFileStorageBackend implements MarketStorageBackend {
     private final Path legacyPortfolioPath;
     private final MachineKeyStore keyStore;
     private final AesGcmCipher cipher;
+    private final boolean existedOnStartup;
     private final Object lock = new Object();
     private final LinkedHashSet<String> watchlist = new LinkedHashSet<>();
     private final LinkedHashMap<String, HoldingLot> lots = new LinkedHashMap<>();
@@ -51,12 +52,18 @@ public final class EncryptedFileStorageBackend implements MarketStorageBackend {
         this.legacyPortfolioPath = legacyPortfolioPath;
         this.keyStore = Objects.requireNonNull(keyStore, "keyStore must not be null");
         this.cipher = Objects.requireNonNull(cipher, "cipher must not be null");
+        this.existedOnStartup = Files.exists(this.storePath);
         loadInitialState();
     }
 
     @Override
     public StorageMode mode() {
         return StorageMode.LOCAL_ENCRYPTED;
+    }
+
+    @Override
+    public boolean isWatchlistInitialized() {
+        return existedOnStartup || Files.exists(storePath);
     }
 
     @Override

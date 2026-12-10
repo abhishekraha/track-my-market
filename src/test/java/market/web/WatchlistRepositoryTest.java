@@ -52,6 +52,24 @@ class WatchlistRepositoryTest {
     }
 
     @Test
+    @DisplayName("Does not re-seed default symbols when backend watchlist was already initialized and emptied")
+    void doesNotReseedDefaultSymbolsWhenAlreadyInitialized() {
+        InMemoryStorageBackend backend = new InMemoryStorageBackend(List.of(), true);
+        StubMarketDataProvider provider = new StubMarketDataProvider();
+
+        WatchlistRepository repo = new WatchlistRepository(
+            backend,
+            provider,
+            List.of("RELIANCE.NS", "TCS.NS")
+        );
+
+        assertThat(repo.getSymbols()).isEmpty();
+        assertThat(provider.getSubscribedSymbols()).isEmpty();
+        assertThat(backend.loadWatchlist()).isEmpty();
+        assertThat(backend.saveWatchlistCalls).isZero();
+    }
+
+    @Test
     @DisplayName("addSymbol and removeSymbol normalize, persist to backend, and update provider")
     void addAndRemoveSymbolPersistAndUpdateProvider() {
         InMemoryStorageBackend backend = new InMemoryStorageBackend(List.of("TCS.NS"));
@@ -156,10 +174,21 @@ class WatchlistRepositoryTest {
 
     private static final class InMemoryStorageBackend implements MarketStorageBackend {
         private final List<String> watchlist = new ArrayList<>();
+        private final boolean watchlistInitialized;
         private int saveWatchlistCalls = 0;
 
         InMemoryStorageBackend(List<String> initialWatchlist) {
+            this(initialWatchlist, false);
+        }
+
+        InMemoryStorageBackend(List<String> initialWatchlist, boolean watchlistInitialized) {
             this.watchlist.addAll(initialWatchlist);
+            this.watchlistInitialized = watchlistInitialized;
+        }
+
+        @Override
+        public boolean isWatchlistInitialized() {
+            return watchlistInitialized;
         }
 
         @Override

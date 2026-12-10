@@ -299,6 +299,7 @@ public class MarketHttpServer {
                     }
                     String symbol = URLDecoder.decode(rawSymbol, StandardCharsets.UTF_8);
                     String json = watchlistController.handleRemoveSymbolJson(symbol);
+                    broadcaster.removeSymbol(symbol);
                     sendJson(exchange, 200, json);
                 }
                 default -> {
