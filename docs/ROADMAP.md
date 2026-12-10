@@ -27,6 +27,7 @@ flowchart LR
 | **3** | Interactive Timeframes & Market Status | Custom resolutions, crosshair HUD, exchange clock | **In Progress** | Current |
 | **4** | Edge-Triggered Telegram Alert Engine | State machine, threshold crossings, rate-limiting | **Partially Delivered** | Sprint 1 2027 |
 | **P** | Portfolio P&L & Capital Gains Tax Desk | Holdings, FX-aware P&L, modular country tax visualizer | **Completed** | Q4 2026 |
+| **S** | Encrypted Local Storage & PostgreSQL | AES-256-GCM store, `WatchlistRepository`, HikariCP PostgreSQL & live migration | **Completed** | Q4 2026 |
 | **5** | Observability & Prometheus Exporter | `/metrics`, latency quantiles, Grafana dashboard | **Planned** | Sprint 2 2027 |
 | **6** | Multi-Broker & FIX Protocol Adapters | Zerodha Kite, Angel One SmartAPI, IBKR FIX | **Planned** | Q2 2027 |
 | **7** | Options Greeks & Strategy Backtester | Black-Scholes, IV surface, algorithmic backtester | **Planned** | Q3 2027 |
@@ -48,7 +49,7 @@ flowchart LR
 ### Phase 2: Streaming Web Desk & Raw Containerization (Completed)
 - [x] **Aeron-to-SSE Bridge**: Implemented `MarketStreamBroadcaster` that subscribes to the Aeron bus and multicasts JSON ticks over Server-Sent Events.
 - [x] **Virtual Thread HTTP Server**: Embedded Java 25 `HttpServer` with `Executors.newVirtualThreadPerTaskExecutor()` handling concurrent SSE subscribers directly on port 8080.
-- [x] **Dynamic Watchlist REST API**: Endpoints (`GET /api/symbols`, `POST /api/symbols`, `DELETE /api/symbols/{sym}`, `GET /api/search`, `GET /api/fx`) for runtime ticker and currency management.
+- [x] **Dynamic Watchlist REST API & Persistence**: Endpoints (`GET /api/symbols`, `POST /api/symbols`, `DELETE /api/symbols/{sym}`, `GET /api/search`, `GET /api/fx`) backed by `WatchlistRepository` for durable runtime ticker and currency management.
 - [x] **TradingView Lightweight Charts v4**: Real-time candlestick and area charting with smooth updates, dynamic resizing, custom timezone tick formatters, and FX currency conversion.
 - [x] **Raw Standalone Docker Containerization**: Self-contained multi-stage Dockerfile and lightweight `docker-compose.yml` with 512MB shared memory allocation (`shm_size: 512m`) for Aeron IPC ring buffers, running raw on port 8080 without external proxy dependencies.
 
@@ -121,12 +122,22 @@ flowchart LR
 
 - [x] **Holding lots**: create, update, delete; multiple lots per symbol; notes and buy dates.
 - [x] **Live P&L**: unrealized and day's P&L, FX-aware portfolio summary, auto-subscription of held symbols.
-- [x] **Persistence**: atomic `data/portfolio.json` writes on virtual threads.
+- [x] **Persistence**: pluggable `MarketStorageBackend` (`LOCAL_ENCRYPTED` in `data/market-store.enc` with legacy `data/portfolio.json` auto-import, or `POSTGRES`), async virtual-thread writes.
 - [x] **Dedicated desk**: `/portfolio` page; header P&L pill on the trading desk.
 - [x] **Visualize Sell (simulation only)**: FIFO allocation, short-term vs long-term split, tax and net payout, per-lot LTCG eligibility dates, and a "wait until long-term" projection.
 - [x] **Modular tax engine**: `TaxCalculator` plugins plus shared `TaxCalculationSupport`; domiciles for India (domestic + 24-month foreign assets), US, Dubai/UAE, and Russia (36-month rule), with cess/exemption toggles.
 - [x] **REST API**: `/api/portfolio`, `/lots/*`, `/tax/countries`, `/tax/estimate`.
 - [ ] **Future**: DTAA/foreign-tax-credit modelling, indexation, FX-adjusted cost basis, additional domiciles (e.g. UK, Canada), and export/reporting.
+
+---
+
+### Durable Encrypted Storage & PostgreSQL Backend (Completed)
+*Zero-dependency encrypted local persistence and live migration to PostgreSQL.*
+
+- [x] **AES-256-GCM Envelope Crypto (`market.storage.crypto`)**: `AesGcmCipher` (`TMM1` authenticated envelope) and `MachineKeyStore` supporting passphrase key derivation (`MARKET_STORAGE_KEY` / `-Dmarket.storage.key` via PBKDF2-HMAC-SHA256) or auto-generated owner-only `data/.master.key`.
+- [x] **Encrypted Local Store & Watchlist Repository**: `EncryptedFileStorageBackend` (`data/market-store.enc`) and `WatchlistRepository` persisting both watchlist symbols and portfolio holding lots atomically, with automatic import of legacy `data/portfolio.json`.
+- [x] **PostgreSQL Backend (`POSTGRES`)**: `PostgresStorageBackend` over `HikariCP` managing `<schema>.watchlist_symbols` and `<schema>.holding_lots`, plus `EncryptedCredentialsStore` (`data/postgres-creds.enc` with `MARKET_POSTGRES_*` env var fallback) and `data/storage-mode.json` (`MARKET_STORAGE_MODE` / `-Dmarket.storage.mode` override).
+- [x] **Migration API & UI**: `/api/storage/status`, `/api/storage/postgres/test`, `/api/storage/postgres/config`, and `/api/storage/migrate` (`MERGE` / `REPLACE`), wired to the **Database Settings & Migration** modal in `/` and `/portfolio` with live backend hot-swapping and local backup preservation.
 
 ---
 
