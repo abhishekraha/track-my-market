@@ -2879,6 +2879,259 @@
     .pnl-flat {
       color: var(--text-muted);
     }
+
+    /* Storage Status Pill & Database Settings Modal */
+    .storage-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      padding: 0.36rem 0.72rem;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-medium);
+      color: var(--text-main);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: border-color 0.2s, background-color 0.2s;
+      white-space: nowrap;
+    }
+
+    .storage-status-pill:hover {
+      border-color: var(--accent-blue);
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    .storage-status-dot {
+      width: 0.48rem;
+      height: 0.48rem;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.65);
+    }
+
+    .storage-status-pill.postgres .storage-status-dot {
+      background: #38bdf8;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
+    }
+
+    .storage-modal {
+      border: none;
+      padding: 0;
+      margin: auto;
+      background: transparent;
+      color: var(--text-main);
+      width: min(680px, calc(100vw - 2rem));
+      max-width: 680px;
+      max-height: calc(100vh - 2rem);
+    }
+
+    .storage-modal::backdrop {
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(3px);
+    }
+
+    .storage-modal-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-medium);
+      border-radius: 0.85rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      max-height: calc(100vh - 2rem);
+      overflow-y: auto;
+    }
+
+    .storage-modal-header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 1rem 1.25rem;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .storage-modal-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .storage-modal-close {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 0.4rem;
+      border: 1px solid var(--border-medium);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 1.15rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .storage-modal-close:hover {
+      color: var(--text-main);
+      border-color: var(--accent-blue);
+    }
+
+    .storage-modal-body {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      padding: 1.1rem 1.25rem 1.25rem;
+    }
+
+    .storage-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+
+    @media (max-width: 640px) {
+      .storage-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .storage-stat-box {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.55rem;
+      padding: 0.6rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .storage-stat-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .storage-stat-val {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .storage-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 640px) {
+      .storage-form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .storage-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .storage-field label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .storage-field input,
+    .storage-field select {
+      background: var(--bg-base);
+      border: 1px solid var(--border-medium);
+      border-radius: 0.45rem;
+      color: var(--text-main);
+      padding: 0.5rem 0.65rem;
+      font-size: 0.82rem;
+      font-family: var(--font-sans);
+    }
+
+    .storage-field input:focus,
+    .storage-field select:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+    }
+
+    .storage-feedback {
+      display: none;
+      padding: 0.6rem 0.8rem;
+      border-radius: 0.45rem;
+      font-size: 0.78rem;
+      font-weight: 500;
+      border: 1px solid transparent;
+    }
+
+    .storage-feedback.visible {
+      display: block;
+    }
+
+    .storage-feedback.success {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .storage-feedback.error {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+    }
+
+    .storage-feedback.info {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+
+    .storage-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      justify-content: flex-end;
+      padding-top: 0.25rem;
+    }
+
+    .storage-btn {
+      padding: 0.5rem 0.9rem;
+      border-radius: 0.45rem;
+      border: 1px solid var(--border-medium);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .storage-btn:hover:not(:disabled) {
+      border-color: var(--accent-blue);
+      background: var(--bg-card-hover);
+    }
+
+    .storage-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .storage-btn-primary {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #7dd3fc;
+    }
+
+    .storage-btn-migrate {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.55);
+      color: #6ee7b7;
+    }
   </style>
 </head>
 <body>
@@ -2931,6 +3184,12 @@
           <span id="hud-aeron-ring-status" class="hud-chip-val mono-num highlight-cyan" style="font-size: 0.82rem;">ZERO LAG &rarr;</span>
         </button>
       </div>
+
+      <!-- Database Storage Status Pill -->
+      <button type="button" id="storageStatusBtn" class="storage-status-pill" onclick="openStorageModal()" title="Database Storage Settings &amp; Migration">
+        <span class="storage-status-dot"></span>
+        <span id="storageStatusLabel">DB: Local Encrypted</span>
+      </button>
 
       <!-- Portfolio P&L Page Link -->
       <a id="btn-portfolio-page" class="btn-portfolio-pill" href="./portfolio" title="Open Portfolio P&L & Tax Visualizer">
@@ -3611,6 +3870,87 @@
   <div id="toast-container" class="toast-container"></div>
 
   <!-- Terminal Client Logic -->
+  <!-- Database Settings & Migration Modal -->
+  <dialog id="storageModal" class="storage-modal" aria-label="Database Settings and Migration">
+    <div class="storage-modal-card">
+      <div class="storage-modal-header">
+        <span class="storage-modal-title">Database Settings &amp; Migration</span>
+        <button type="button" class="storage-modal-close" onclick="closeStorageModal()" aria-label="Close">&times;</button>
+      </div>
+      <div class="storage-modal-body">
+        <div class="storage-summary-grid">
+          <div class="storage-stat-box">
+            <span class="storage-stat-label">Active Backend</span>
+            <span id="storageModeBadge" class="storage-stat-val">Local Encrypted</span>
+          </div>
+          <div class="storage-stat-box">
+            <span class="storage-stat-label">Watchlist</span>
+            <span id="storageWatchlistCount" class="storage-stat-val mono-num">0</span>
+          </div>
+          <div class="storage-stat-box">
+            <span class="storage-stat-label">Holding Lots</span>
+            <span id="storageLotCount" class="storage-stat-val mono-num">0</span>
+          </div>
+          <div class="storage-stat-box">
+            <span class="storage-stat-label">Last Migration</span>
+            <span id="storageLastMigration" class="storage-stat-val mono-num">Never</span>
+          </div>
+        </div>
+
+        <div class="storage-form-grid">
+          <div class="storage-field">
+            <label for="pgHostInput">PostgreSQL Host</label>
+            <input id="pgHostInput" type="text" placeholder="localhost" autocomplete="off">
+          </div>
+          <div class="storage-field">
+            <label for="pgPortInput">Port</label>
+            <input id="pgPortInput" type="number" min="1" max="65535" value="5432">
+          </div>
+          <div class="storage-field">
+            <label for="pgDatabaseInput">Database</label>
+            <input id="pgDatabaseInput" type="text" placeholder="track_my_market" autocomplete="off">
+          </div>
+          <div class="storage-field">
+            <label for="pgUsernameInput">Username</label>
+            <input id="pgUsernameInput" type="text" placeholder="postgres" autocomplete="off">
+          </div>
+          <div class="storage-field">
+            <label for="pgPasswordInput">Password</label>
+            <input id="pgPasswordInput" type="password" placeholder="Enter password" autocomplete="new-password">
+          </div>
+          <div class="storage-field">
+            <label for="pgSslModeSelect">SSL Mode</label>
+            <select id="pgSslModeSelect">
+              <option value="prefer" selected>prefer</option>
+              <option value="require">require</option>
+              <option value="verify-full">verify-full</option>
+              <option value="disable">disable</option>
+            </select>
+          </div>
+          <div class="storage-field">
+            <label for="pgSchemaInput">Schema</label>
+            <input id="pgSchemaInput" type="text" value="public" autocomplete="off">
+          </div>
+          <div class="storage-field">
+            <label for="pgMigrationStrategySelect">Migration Strategy</label>
+            <select id="pgMigrationStrategySelect">
+              <option value="MERGE" selected>MERGE (Combine Local &amp; Remote)</option>
+              <option value="REPLACE">REPLACE (Overwrite Remote)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="storageFeedbackBanner" class="storage-feedback" role="status" aria-live="polite"></div>
+
+        <div class="storage-actions">
+          <button type="button" id="btnStorageTest" class="storage-btn" onclick="testStorageConnection()">Test Connection</button>
+          <button type="button" id="btnStorageSave" class="storage-btn storage-btn-primary" onclick="saveStorageCredentials()">Save Encrypted Credentials</button>
+          <button type="button" id="btnStorageMigrate" class="storage-btn storage-btn-migrate" onclick="migrateStorageToPostgres()">Migrate Local &rarr; PostgreSQL</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <script>
     // --- Application State ---
     // Escape utility for safe DOM injection
@@ -6466,9 +6806,217 @@
       loadSymbols();
       loadAlerts();
       loadPortfolio();
+      loadStorageStatus();
       connectSse();
       fetchAeronTelemetry();
     });
+
+    // --- Database Settings & Migration ---
+    const APP_BASE = window.location.pathname.replace(/\/(?:index\.html)?$/, '');
+    let storageState = {
+      mode: 'LOCAL_ENCRYPTED',
+      postgresConfigured: false,
+      postgres: null
+    };
+
+    function setStorageFeedback(type, message) {
+      const banner = document.getElementById('storageFeedbackBanner');
+      if (!banner) return;
+      if (!message) {
+        banner.className = 'storage-feedback';
+        banner.textContent = '';
+        return;
+      }
+      banner.className = `storage-feedback visible ${type}`;
+      banner.textContent = message;
+    }
+
+    function formatStorageTimestamp(epochMs) {
+      if (!epochMs || epochMs <= 0) return 'Never';
+      try {
+        return new Date(epochMs).toLocaleString();
+      } catch (_) {
+        return String(epochMs);
+      }
+    }
+
+    function applyStorageStatus(data) {
+      if (!data) return;
+      storageState = {
+        mode: data.mode || 'LOCAL_ENCRYPTED',
+        postgresConfigured: Boolean(data.postgresConfigured),
+        postgres: data.postgres || null
+      };
+
+      const isPg = storageState.mode === 'POSTGRES';
+      const btn = document.getElementById('storageStatusBtn');
+      const label = document.getElementById('storageStatusLabel');
+      if (btn) btn.classList.toggle('postgres', isPg);
+      if (label) label.textContent = isPg ? 'DB: PostgreSQL' : 'DB: Local Encrypted';
+
+      const badge = document.getElementById('storageModeBadge');
+      if (badge) badge.textContent = isPg ? 'PostgreSQL' : 'Local Encrypted';
+      const wl = document.getElementById('storageWatchlistCount');
+      if (wl) wl.textContent = String(data.watchlistCount ?? 0);
+      const lots = document.getElementById('storageLotCount');
+      if (lots) lots.textContent = String(data.lotCount ?? 0);
+      const mig = document.getElementById('storageLastMigration');
+      if (mig) mig.textContent = formatStorageTimestamp(data.lastMigrationEpochMs);
+
+      const pg = data.postgres;
+      const pwdInput = document.getElementById('pgPasswordInput');
+      if (pg) {
+        const hostEl = document.getElementById('pgHostInput');
+        const portEl = document.getElementById('pgPortInput');
+        const dbEl = document.getElementById('pgDatabaseInput');
+        const userEl = document.getElementById('pgUsernameInput');
+        const sslEl = document.getElementById('pgSslModeSelect');
+        const schemaEl = document.getElementById('pgSchemaInput');
+        if (hostEl && pg.host) hostEl.value = pg.host;
+        if (portEl && pg.port) portEl.value = pg.port;
+        if (dbEl && pg.database) dbEl.value = pg.database;
+        if (userEl && pg.username) userEl.value = pg.username;
+        if (sslEl && pg.sslMode) sslEl.value = pg.sslMode;
+        if (schemaEl && pg.schema) schemaEl.value = pg.schema;
+      }
+      if (pwdInput) {
+        pwdInput.placeholder = storageState.postgresConfigured
+          ? '•••••••• (configured — leave blank to keep)'
+          : 'Enter password';
+      }
+    }
+
+    async function loadStorageStatus() {
+      try {
+        const resp = await fetch(`${APP_BASE}/api/storage/status`);
+        if (!resp.ok) return;
+        const data = await resp.json();
+        applyStorageStatus(data);
+      } catch (err) {
+        console.warn('Could not load storage status:', err);
+      }
+    }
+
+    function openStorageModal() {
+      setStorageFeedback('', '');
+      loadStorageStatus();
+      const modal = document.getElementById('storageModal');
+      if (modal && typeof modal.showModal === 'function') {
+        modal.showModal();
+      }
+    }
+
+    function closeStorageModal() {
+      const modal = document.getElementById('storageModal');
+      if (modal && typeof modal.close === 'function') {
+        modal.close();
+      }
+    }
+
+    function readPostgresFormPayload(allowSavedFallback) {
+      const host = (document.getElementById('pgHostInput')?.value || '').trim();
+      const portRaw = document.getElementById('pgPortInput')?.value || '5432';
+      const port = Number.parseInt(portRaw, 10) || 5432;
+      const database = (document.getElementById('pgDatabaseInput')?.value || '').trim();
+      const username = (document.getElementById('pgUsernameInput')?.value || '').trim();
+      const password = document.getElementById('pgPasswordInput')?.value || '';
+      const sslMode = document.getElementById('pgSslModeSelect')?.value || 'prefer';
+      const schema = (document.getElementById('pgSchemaInput')?.value || 'public').trim() || 'public';
+
+      if (allowSavedFallback && !password && storageState.postgresConfigured) {
+        return null;
+      }
+      return { host, port, database, username, password, sslMode, schema };
+    }
+
+    function setStorageBusy(busy) {
+      ['btnStorageTest', 'btnStorageSave', 'btnStorageMigrate'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = busy;
+      });
+    }
+
+    async function testStorageConnection() {
+      setStorageBusy(true);
+      setStorageFeedback('info', 'Testing PostgreSQL connection...');
+      try {
+        const creds = readPostgresFormPayload(true);
+        const resp = await fetch(`${APP_BASE}/api/storage/postgres/test`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(creds || {})
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          setStorageFeedback('error', data.error || `Connection test failed (${resp.status})`);
+          return;
+        }
+        setStorageFeedback('success', 'PostgreSQL connection succeeded.');
+      } catch (err) {
+        setStorageFeedback('error', err.message || 'Connection test failed.');
+      } finally {
+        setStorageBusy(false);
+      }
+    }
+
+    async function saveStorageCredentials() {
+      setStorageBusy(true);
+      setStorageFeedback('info', 'Encrypting and saving PostgreSQL credentials...');
+      try {
+        const creds = readPostgresFormPayload(false);
+        const resp = await fetch(`${APP_BASE}/api/storage/postgres/config`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(creds)
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          setStorageFeedback('error', data.error || `Failed to save credentials (${resp.status})`);
+          return;
+        }
+        const pwdInput = document.getElementById('pgPasswordInput');
+        if (pwdInput) pwdInput.value = '';
+        await loadStorageStatus();
+        setStorageFeedback('success', 'PostgreSQL credentials encrypted and saved locally.');
+      } catch (err) {
+        setStorageFeedback('error', err.message || 'Failed to save credentials.');
+      } finally {
+        setStorageBusy(false);
+      }
+    }
+
+    async function migrateStorageToPostgres() {
+      setStorageBusy(true);
+      setStorageFeedback('info', 'Migrating local watchlist & portfolio to PostgreSQL...');
+      try {
+        const strategy = document.getElementById('pgMigrationStrategySelect')?.value || 'MERGE';
+        const creds = readPostgresFormPayload(true);
+        const payload = creds ? { ...creds, strategy } : { strategy };
+        const resp = await fetch(`${APP_BASE}/api/storage/migrate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          setStorageFeedback('error', data.error || `Migration failed (${resp.status})`);
+          return;
+        }
+        const pwdInput = document.getElementById('pgPasswordInput');
+        if (pwdInput) pwdInput.value = '';
+        await loadStorageStatus();
+        if (typeof loadSymbols === 'function') await loadSymbols();
+        if (typeof loadPortfolio === 'function') await loadPortfolio();
+        setStorageFeedback(
+          'success',
+          `Migrated ${data.watchlistCount ?? 0} symbols and ${data.lotCount ?? 0} holding lots to PostgreSQL (${data.strategy || strategy}).`
+        );
+      } catch (err) {
+        setStorageFeedback('error', err.message || 'Migration failed.');
+      } finally {
+        setStorageBusy(false);
+      }
+    }
   </script>
 </body>
 </html>

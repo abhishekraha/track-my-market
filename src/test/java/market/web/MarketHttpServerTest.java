@@ -7,6 +7,12 @@ import market.bus.aeron.AeronTelemetryCollector;
 import market.portfolio.PortfolioController;
 import market.portfolio.PortfolioRepository;
 import market.provider.yahoo.YahooFinanceProvider;
+import market.storage.MarketStorageBackend;
+import market.storage.PostgresCredentials;
+import market.storage.StorageController;
+import market.storage.StorageManager;
+import market.storage.StorageMode;
+import market.storage.crypto.MachineKeyStore;
 import market.sbe.MarketTickEncoder;
 import market.sbe.MessageHeaderEncoder;
 import market.sbe.ModelProvider;
@@ -110,6 +116,8 @@ class MarketHttpServerTest {
         assertThat(rootResp.body()).contains("href=\"./portfolio\"");
         assertThat(rootResp.body()).contains("header-portfolio-pnl");
         assertThat(rootResp.body()).contains("./api/portfolio");
+        assertThat(rootResp.body()).contains("storageStatusBtn");
+        assertThat(rootResp.body()).contains("storageModal");
         assertThat(rootResp.body()).doesNotContain("portfolio-drawer");
 
         HttpRequest indexReq = HttpRequest.newBuilder()
@@ -696,6 +704,167 @@ class MarketHttpServerTest {
             assertThat(resp.body()).contains("/api/portfolio/tax/countries");
             assertThat(resp.body()).contains("/api/portfolio/tax/estimate");
             assertThat(resp.body()).contains("/api/portfolio");
+            assertThat(resp.body()).contains("storageStatusBtn");
+            assertThat(resp.body()).contains("storageModal");
         }
+    }
+
+    @Test
+    @DisplayName("Should return 503 for /api/storage/* when StorageController is not configured")
+    void shouldReturn503WhenStorageControllerMissing() throws Exception {
+        HttpRequest req = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:" + server.getPort() + "/market/api/storage/status"))
+            .GET()
+            .build();
+        HttpResponse<String> resp = client.send(req, HttpResponse.BodyHandlers.ofString());
+        assertThat(resp.statusCode()).isEqualTo(503);
+        assertThat(resp.body()).contains("error");
+    }
+
+    @Test
+    @DisplayName("Should serve /api/storage/* endpoints under both /market and root / context paths")
+    void shouldServeStorageEndpointsUnderContextAndRoot() throws Exception {
+        for (String ctx : List.of("/market", "/")) {
+            java.nio.file.Path tempDir = java.nio.file.Files.createTempDirectory("storage-http-test-");
+            MachineKeyStore keyStore = new MachineKeyStore(tempDir.resolve(".master.key"), "test-passphrase");
+            InMemoryPostgresBackend fakePg = new InMemoryPostgresBackend();
+            StorageManager storageManager = new StorageManager(
+                tempDir.resolve("market-store.json.enc"),
+                tempDir.resolve("legacy-portfolio.json"),
+                tempDir.resolve("postgres.creds.enc"),
+                tempDir.resolve("storage-mode.json"),
+                keyStore,
+                creds -> fakePg
+            );
+            WatchlistRepository wlRepo = new WatchlistRepository(
+                storageManager.activeBackend(), provider, List.of("RELIANCE.NS")
+            );
+            PortfolioRepository pfRepo = new PortfolioRepository(storageManager.activeBackend(), provider);
+            storageManager.attachRepositories(wlRepo, pfRepo);
+
+            DynamicWatchlistController wlController = new DynamicWatchlistController(provider, wlRepo);
+            PortfolioController pfController = new PortfolioController(pfRepo);
+            StorageController storageController = new StorageController(storageManager);
+
+            MarketHttpServer storageServer = new MarketHttpServer(
+                "127.0.0.1",
+                0,
+                ctx,
+                broadcaster,
+                wlController,
+                new AeronTelemetryCollector(),
+                alertController,
+                pfController,
+                storageController
+            );
+            storageServer.start();
+            try {
+                String base = ctx.equals("/") ? "" : ctx;
+                String origin = "http://127.0.0.1:" + storageServer.getPort() + base;
+
+                // 1. GET /api/storage/status
+                HttpResponse<String> statusResp = client.send(
+                    HttpRequest.newBuilder().uri(URI.create(origin + "/api/storage/status")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString()
+                );
+                assertThat(statusResp.statusCode()).isEqualTo(200);
+                assertThat(statusResp.body()).contains("\"success\":true", "\"mode\":\"LOCAL_ENCRYPTED\"");
+
+                // 2. POST /api/storage/postgres/test
+                String pgPayload = "{\"host\":\"localhost\",\"port\":5432,\"database\":\"tmm\",\"username\":\"tmm\",\"password\":\"secret123\",\"sslMode\":\"prefer\",\"schema\":\"public\"}";
+                HttpResponse<String> testResp = client.send(
+                    HttpRequest.newBuilder()
+                        .uri(URI.create(origin + "/api/storage/postgres/test"))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(pgPayload))
+                        .build(),
+                    HttpResponse.BodyHandlers.ofString()
+                );
+                assertThat(testResp.statusCode()).isEqualTo(200);
+                assertThat(testResp.body()).contains("\"success\":true", "\"connected\":true");
+
+                // 3. POST /api/storage/postgres/config (masks password)
+                HttpResponse<String> cfgResp = client.send(
+                    HttpRequest.newBuilder()
+                        .uri(URI.create(origin + "/api/storage/postgres/config"))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(pgPayload))
+                        .build(),
+                    HttpResponse.BodyHandlers.ofString()
+                );
+                assertThat(cfgResp.statusCode()).isEqualTo(200);
+                assertThat(cfgResp.body()).contains("\"success\":true", "\"postgresConfigured\":true");
+                assertThat(cfgResp.body()).doesNotContain("secret123");
+
+                // 4. POST /api/storage/migrate
+                HttpResponse<String> migResp = client.send(
+                    HttpRequest.newBuilder()
+                        .uri(URI.create(origin + "/api/storage/migrate"))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString("{\"strategy\":\"MERGE\"}"))
+                        .build(),
+                    HttpResponse.BodyHandlers.ofString()
+                );
+                assertThat(migResp.statusCode()).isEqualTo(200);
+                assertThat(migResp.body()).contains("\"success\":true", "\"mode\":\"POSTGRES\"", "\"strategy\":\"MERGE\"");
+
+                // 5. Validation error -> 400
+                HttpResponse<String> badResp = client.send(
+                    HttpRequest.newBuilder()
+                        .uri(URI.create(origin + "/api/storage/postgres/config"))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString("{\"host\":\"\"}"))
+                        .build(),
+                    HttpResponse.BodyHandlers.ofString()
+                );
+                assertThat(badResp.statusCode()).isEqualTo(400);
+                assertThat(badResp.body()).contains("error");
+
+                // 6. Wrong method -> 405
+                HttpResponse<String> methodResp = client.send(
+                    HttpRequest.newBuilder().uri(URI.create(origin + "/api/storage/status")).POST(HttpRequest.BodyPublishers.noBody()).build(),
+                    HttpResponse.BodyHandlers.ofString()
+                );
+                assertThat(methodResp.statusCode()).isEqualTo(405);
+
+                // 7. Unknown subpath -> 404
+                HttpResponse<String> notFoundResp = client.send(
+                    HttpRequest.newBuilder().uri(URI.create(origin + "/api/storage/unknown")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString()
+                );
+                assertThat(notFoundResp.statusCode()).isEqualTo(404);
+            } finally {
+                storageServer.stop();
+                pfRepo.close();
+                storageManager.close();
+            }
+        }
+    }
+
+    private static final class InMemoryPostgresBackend implements MarketStorageBackend {
+        private final java.util.LinkedHashSet<String> watchlist = new java.util.LinkedHashSet<>();
+        private final java.util.Map<String, market.portfolio.HoldingLot> lots = new java.util.LinkedHashMap<>();
+
+        @Override public StorageMode mode() { return StorageMode.POSTGRES; }
+        @Override public synchronized List<String> loadWatchlist() { return List.copyOf(watchlist); }
+        @Override public synchronized void addWatchlistSymbol(String symbol) { watchlist.add(symbol); }
+        @Override public synchronized void removeWatchlistSymbol(String symbol) { watchlist.remove(symbol); }
+        @Override public synchronized void saveWatchlist(List<String> symbols) {
+            watchlist.clear();
+            watchlist.addAll(symbols);
+        }
+        @Override public synchronized List<market.portfolio.HoldingLot> loadLots() { return List.copyOf(lots.values()); }
+        @Override public synchronized void upsertLot(market.portfolio.HoldingLot lot) { lots.put(lot.id(), lot); }
+        @Override public synchronized boolean deleteLot(String id) { return lots.remove(id) != null; }
+        @Override public synchronized void replaceAll(List<String> wl, List<market.portfolio.HoldingLot> newLots) {
+            watchlist.clear();
+            watchlist.addAll(wl);
+            lots.clear();
+            for (market.portfolio.HoldingLot lot : newLots) {
+                lots.put(lot.id(), lot);
+            }
+        }
+        @Override public void testConnection() {}
+        @Override public void close() {}
     }
 }

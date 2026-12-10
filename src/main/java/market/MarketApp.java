@@ -11,9 +11,12 @@ import market.portfolio.PortfolioController;
 import market.portfolio.PortfolioRepository;
 import market.producer.MarketDataProducer;
 import market.provider.yahoo.YahooFinanceProvider;
+import market.storage.StorageController;
+import market.storage.StorageManager;
 import market.web.DynamicWatchlistController;
 import market.web.MarketHttpServer;
 import market.web.MarketStreamBroadcaster;
+import market.web.WatchlistRepository;
 import org.agrona.concurrent.SleepingMillisIdleStrategy;
 
 import java.io.File;
@@ -108,14 +111,24 @@ public class MarketApp {
         AlertRepository alertRepository = new AlertRepository(AlertRepository.DEFAULT_STORAGE_PATH, provider);
         TelegramDispatcher telegramDispatcher = new TelegramDispatcher();
         AlertRuleEngine alertEngine = new AlertRuleEngine(alertRepository, telegramDispatcher);
-        PortfolioRepository portfolioRepository = new PortfolioRepository(PortfolioRepository.DEFAULT_STORAGE_PATH, provider);
+        StorageManager storageManager = new StorageManager();
+        WatchlistRepository watchlistRepository = new WatchlistRepository(
+            storageManager.activeBackend(),
+            provider,
+            symbols
+        );
+        PortfolioRepository portfolioRepository = new PortfolioRepository(
+            storageManager.activeBackend(),
+            provider
+        );
+        storageManager.attachRepositories(watchlistRepository, portfolioRepository);
 
         MarketHttpServer webServer = null;
         MarketStreamBroadcaster broadcaster = null;
 
         if (enableUi) {
             broadcaster = new MarketStreamBroadcaster();
-            DynamicWatchlistController watchlistController = new DynamicWatchlistController(provider);
+            DynamicWatchlistController watchlistController = new DynamicWatchlistController(provider, watchlistRepository);
             AlertController alertController = new AlertController(
                 alertRepository,
                 alertEngine,
@@ -123,6 +136,7 @@ public class MarketApp {
                 provider
             );
             PortfolioController portfolioController = new PortfolioController(portfolioRepository);
+            StorageController storageController = new StorageController(storageManager);
             try {
                 webServer = new MarketHttpServer(
                     bindHost,
@@ -132,7 +146,8 @@ public class MarketApp {
                     watchlistController,
                     eventBus.telemetryCollector(),
                     alertController,
-                    portfolioController
+                    portfolioController,
+                    storageController
                 );
             } catch (Exception e) {
                 throw new RuntimeException("Failed to initialize embedded web server", e);
@@ -150,6 +165,7 @@ public class MarketApp {
             }
             alertRepository.close();
             portfolioRepository.close();
+            storageManager.close();
             provider.stop();
             eventBus.close();
             System.out.println("Shutdown complete.");
@@ -171,7 +187,6 @@ public class MarketApp {
             }
 
             provider.registerTickListener(producer::onQuote);
-            provider.subscribe(symbols);
             provider.start();
 
             SleepingMillisIdleStrategy idleStrategy = new SleepingMillisIdleStrategy(1);
